@@ -45,6 +45,17 @@ $serviceFiles = @(
 $uiFiles = @(
     (Join-Path $src 'UI\Theme.cs'),
     (Join-Path $src 'UI\Branding.cs'),
+    (Join-Path $src 'UI\Controls\UiGeometry.cs'),
+    (Join-Path $src 'UI\Controls\AppIcons.cs'),
+    (Join-Path $src 'UI\Controls\ModernCard.cs'),
+    (Join-Path $src 'UI\Controls\ModernButton.cs'),
+    (Join-Path $src 'UI\Controls\StatusBadge.cs'),
+    (Join-Path $src 'UI\Controls\SectionPanel.cs'),
+    (Join-Path $src 'UI\Controls\ModernTextBox.cs'),
+    (Join-Path $src 'UI\Controls\ModernComboBox.cs'),
+    (Join-Path $src 'UI\Controls\BusyIndicator.cs'),
+    (Join-Path $src 'UI\Controls\AppHeader.cs'),
+    (Join-Path $src 'UI\Controls\ProfileTabButton.cs'),
     (Join-Path $src 'UI\ProfileCard.cs'),
     (Join-Path $src 'UI\ServiceClient.cs'),
     (Join-Path $src 'UI\UpdateChecker.cs'),
@@ -78,7 +89,7 @@ function Invoke-Csc {
         [string]$Icon
     )
 
-    $arguments = @('/nologo', "/target:$Target", "/out:$OutFile", '/optimize+', '/debug-', '/platform:anycpu')
+    $arguments = @('/nologo', "/target:$Target", "/out:$OutFile", '/optimize+', '/debug-', '/platform:anycpu', '/codepage:65001')
     foreach ($reference in $References) {
         $arguments += "/reference:$(Join-Path $framework $reference)"
     }

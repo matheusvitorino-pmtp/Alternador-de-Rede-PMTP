@@ -13,35 +13,53 @@ namespace AlternadorRedePMTP.UI
     {
         private readonly ServiceClient _client = new ServiceClient();
         private readonly List<ProfileInfo> _profiles = new List<ProfileInfo>();
+        private readonly ToolTip _tooltip = new ToolTip();
+
         private ServiceStatus _status;
         private string _selectedId;
         private bool _serviceOk;
         private string _serviceError;
         private string _configWarning;
-        private BackgroundWorker _worker;
+        private bool _loading = true;
+
+        private BackgroundWorker _loadWorker;
+        private BackgroundWorker _applyWorker;
         private BackgroundWorker _updateWorker;
         private NetworkCredential _proxyCredential;
 
-        private Label _lblStatus;
-        private Label _lblDetail;
+        private StatusBadge _badge;
+        private BusyIndicator _busy;
+        private Label _lblBusy;
         private Label _lblService;
         private Label _lblVersion;
-        private LinkLabel _lnkUpdate;
+        private Label _valProfile;
+        private Label _valIp;
+        private Label _valGateway;
+        private Label _valDns;
+        private Label _valDhcp;
+        private Label _valProxy;
         private TableLayoutPanel _cards;
-        private Button _btnApply;
-        private Button _btnRefresh;
-        private Button _btnConfigure;
-        private Button _btnExit;
+        private ModernButton _btnApply;
+        private ModernButton _btnRefresh;
+        private ModernButton _btnConfigure;
+        private ModernButton _btnExit;
+        private LinkLabel _lnkUpdate;
+        private LinkLabel _lnkDiagnostic;
 
         public MainForm()
         {
             Text = "Alternador de Rede PMTP";
             StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(820, 580);
-            MinimumSize = new Size(740, 520);
+            Size = new Size(1010, 750);
+            MinimumSize = new Size(900, 700);
             BackColor = Theme.Background;
             Font = Theme.Body;
             Icon = Branding.LoadAppIcon();
+            DoubleBuffered = true;
+
+            _tooltip.AutoPopDelay = 12000;
+            _tooltip.InitialDelay = 350;
+            _tooltip.ReshowDelay = 100;
 
             BuildUi();
             Load += delegate { LoadData(); };
@@ -52,161 +70,290 @@ namespace AlternadorRedePMTP.UI
             TableLayoutPanel root = new TableLayoutPanel();
             root.Dock = DockStyle.Fill;
             root.ColumnCount = 1;
-            root.RowCount = 4;
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 120));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 74));
+            root.RowCount = 3;
             root.BackColor = Theme.Background;
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
             Controls.Add(root);
 
-            root.Controls.Add(BuildHeader(), 0, 0);
-            root.Controls.Add(BuildStatusPanel(), 0, 1);
+            root.Controls.Add(new AppHeader(
+                "Alternador de Rede PMTP",
+                "Divisão de Tecnologia da Informação  •  Escolha onde este computador está sendo usado",
+                CurrentVersionText()), 0, 0);
+
+            root.Controls.Add(BuildContent(), 0, 1);
+            root.Controls.Add(BuildFooter(), 0, 2);
+        }
+
+        private Control BuildContent()
+        {
+            TableLayoutPanel content = new TableLayoutPanel();
+            content.Dock = DockStyle.Fill;
+            content.ColumnCount = 1;
+            content.RowCount = 3;
+            content.BackColor = Theme.Background;
+            content.Padding = new Padding(22, 16, 22, 14);
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 186));
+            content.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            content.Controls.Add(BuildStatusCard(), 0, 0);
+            content.Controls.Add(BuildProfilesHeader(), 0, 1);
 
             _cards = new TableLayoutPanel();
             _cards.Dock = DockStyle.Fill;
             _cards.BackColor = Theme.Background;
-            _cards.Padding = new Padding(16, 12, 16, 8);
-            _cards.ColumnCount = 2;
+            _cards.Padding = new Padding(0);
+            _cards.ColumnCount = 1;
             _cards.RowCount = 1;
-            _cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            _cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            _cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             _cards.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            root.Controls.Add(_cards, 0, 2);
+            content.Controls.Add(_cards, 0, 2);
 
-            root.Controls.Add(BuildFooter(), 0, 3);
+            RenderCards();
+            return content;
         }
 
-        private Panel BuildHeader()
+        private Control BuildStatusCard()
         {
-            Panel header = new Panel();
+            ModernCard card = new ModernCard();
+            card.Dock = DockStyle.Fill;
+            card.Radius = 14;
+            card.Padding = new Padding(20, 15, 20, 12);
+            card.Margin = new Padding(0);
+
+            TableLayoutPanel layout = new TableLayoutPanel();
+            layout.Dock = DockStyle.Fill;
+            layout.ColumnCount = 1;
+            layout.RowCount = 3;
+            layout.BackColor = Color.Transparent;
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            card.Controls.Add(layout);
+
+            TableLayoutPanel header = new TableLayoutPanel();
             header.Dock = DockStyle.Fill;
-            header.BackColor = Theme.Primary;
-            header.Padding = new Padding(24, 12, 22, 10);
+            header.AutoSize = true;
+            header.ColumnCount = 2;
+            header.RowCount = 1;
+            header.BackColor = Color.Transparent;
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            header.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.Controls.Add(header, 0, 0);
+
+            Label title = new Label();
+            title.Text = "Status da conexão";
+            title.Font = Theme.SectionTitle;
+            title.ForeColor = Theme.Text;
+            title.AutoSize = true;
+            title.BackColor = Color.Transparent;
+            title.Margin = new Padding(0, 2, 0, 0);
+            header.Controls.Add(title, 0, 0);
+
+            FlowLayoutPanel right = new FlowLayoutPanel();
+            right.AutoSize = true;
+            right.WrapContents = false;
+            right.FlowDirection = FlowDirection.RightToLeft;
+            right.BackColor = Color.Transparent;
+            right.Margin = new Padding(0);
+            right.Anchor = AnchorStyles.Right;
+            header.Controls.Add(right, 1, 0);
+
+            _badge = new StatusBadge();
+            _badge.Text = "Verificando...";
+            _badge.Tone = StatusTone.Neutral;
+            _badge.SurfaceColor = Theme.Card;
+            _badge.Margin = new Padding(10, 0, 0, 0);
+            right.Controls.Add(_badge);
+
+            _lblBusy = new Label();
+            _lblBusy.Text = "";
+            _lblBusy.AutoSize = true;
+            _lblBusy.Font = Theme.Small;
+            _lblBusy.ForeColor = Theme.Muted;
+            _lblBusy.BackColor = Color.Transparent;
+            _lblBusy.Margin = new Padding(8, 4, 0, 0);
+            _lblBusy.Visible = false;
+            right.Controls.Add(_lblBusy);
+
+            _busy = new BusyIndicator();
+            _busy.Margin = new Padding(6, 3, 0, 0);
+            right.Controls.Add(_busy);
+
+            TableLayoutPanel fields = new TableLayoutPanel();
+            fields.Dock = DockStyle.Fill;
+            fields.ColumnCount = 3;
+            fields.RowCount = 2;
+            fields.BackColor = Color.Transparent;
+            fields.Margin = new Padding(0, 10, 0, 0);
+            fields.Padding = new Padding(0);
+            for (int i = 0; i < 3; i++)
+            {
+                fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.333F));
+            }
+            fields.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+            fields.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+            layout.Controls.Add(fields, 0, 1);
+
+            fields.Controls.Add(BuildStatusField("Perfil atual", out _valProfile), 0, 0);
+            fields.Controls.Add(BuildStatusField("Endereço IP", out _valIp), 1, 0);
+            fields.Controls.Add(BuildStatusField("Gateway", out _valGateway), 2, 0);
+            fields.Controls.Add(BuildStatusField("DNS", out _valDns), 0, 1);
+            fields.Controls.Add(BuildStatusField("DHCP", out _valDhcp), 1, 1);
+            fields.Controls.Add(BuildStatusField("Proxy", out _valProxy), 2, 1);
+
+            _lblService = new Label();
+            _lblService.Text = "Conectando ao serviço...";
+            _lblService.AutoSize = false;
+            _lblService.Dock = DockStyle.Top;
+            _lblService.Height = 21;
+            _lblService.AutoEllipsis = true;
+            _lblService.TextAlign = ContentAlignment.MiddleLeft;
+            _lblService.Font = Theme.Small;
+            _lblService.ForeColor = Theme.Muted;
+            _lblService.BackColor = Color.Transparent;
+            _lblService.Margin = new Padding(0, 4, 0, 0);
+            layout.Controls.Add(_lblService, 0, 2);
+
+            return card;
+        }
+
+        private Control BuildStatusField(string caption, out Label value)
+        {
+            TableLayoutPanel field = new TableLayoutPanel();
+            field.Dock = DockStyle.Fill;
+            field.ColumnCount = 1;
+            field.RowCount = 2;
+            field.BackColor = Color.Transparent;
+            field.Margin = new Padding(0, 0, 18, 4);
+            field.Padding = new Padding(0);
+            field.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            field.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            field.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            Label label = new Label();
+            label.Text = caption;
+            label.Font = Theme.Caption;
+            label.ForeColor = Theme.Muted;
+            label.AutoSize = true;
+            label.BackColor = Color.Transparent;
+            label.Margin = new Padding(0, 0, 0, 1);
+            field.Controls.Add(label, 0, 0);
+
+            value = new Label();
+            value.Text = "—";
+            value.Font = Theme.Value;
+            value.ForeColor = Theme.Text;
+            value.AutoSize = false;
+            value.Dock = DockStyle.Fill;
+            value.AutoEllipsis = true;
+            value.TextAlign = ContentAlignment.MiddleLeft;
+            value.BackColor = Color.Transparent;
+            value.Margin = new Padding(0);
+            field.Controls.Add(value, 0, 1);
+
+            return field;
+        }
+
+        private Control BuildProfilesHeader()
+        {
+            TableLayoutPanel header = new TableLayoutPanel();
+            header.Dock = DockStyle.Fill;
+            header.ColumnCount = 2;
+            header.RowCount = 1;
+            header.BackColor = Theme.Background;
+            header.Padding = new Padding(0, 8, 0, 0);
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 60));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
+            header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            TableLayoutPanel titles = new TableLayoutPanel();
+            titles.Dock = DockStyle.Fill;
+            titles.ColumnCount = 1;
+            titles.RowCount = 2;
+            titles.BackColor = Color.Transparent;
+            titles.Margin = new Padding(0);
+            titles.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            titles.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            header.Controls.Add(titles, 0, 0);
+
+            Label title = new Label();
+            title.Text = "Perfis de rede";
+            title.Font = Theme.SectionTitle;
+            title.ForeColor = Theme.Text;
+            title.AutoSize = true;
+            title.BackColor = Color.Transparent;
+            title.Margin = new Padding(0);
+            titles.Controls.Add(title, 0, 0);
+
+            Label subtitle = new Label();
+            subtitle.Text = "Selecione o local de uso deste computador.";
+            subtitle.Font = Theme.Small;
+            subtitle.ForeColor = Theme.Muted;
+            subtitle.AutoSize = true;
+            subtitle.BackColor = Color.Transparent;
+            subtitle.Margin = new Padding(0, 1, 0, 0);
+            titles.Controls.Add(subtitle, 0, 1);
+
+            Label hint = new Label();
+            hint.Text = "Depois clique em Aplicar perfil.";
+            hint.Font = Theme.Small;
+            hint.ForeColor = Theme.Muted;
+            hint.AutoSize = false;
+            hint.Dock = DockStyle.Fill;
+            hint.TextAlign = ContentAlignment.MiddleRight;
+            hint.AutoEllipsis = true;
+            hint.BackColor = Color.Transparent;
+            header.Controls.Add(hint, 1, 0);
+
+            return header;
+        }
+
+        private Control BuildFooter()
+        {
+            Panel footer = new Panel();
+            footer.Dock = DockStyle.Fill;
+            footer.BackColor = Theme.Card;
+            footer.Padding = new Padding(20, 12, 20, 12);
+            footer.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                using (Pen pen = new Pen(Theme.Border, 1))
+                {
+                    e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0);
+                }
+            };
 
             TableLayoutPanel layout = new TableLayoutPanel();
             layout.Dock = DockStyle.Fill;
             layout.ColumnCount = 2;
             layout.RowCount = 1;
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 310));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.BackColor = Color.Transparent;
-            header.Controls.Add(layout);
-
-            Panel titles = new Panel();
-            titles.Dock = DockStyle.Fill;
-            titles.BackColor = Color.Transparent;
-            layout.Controls.Add(titles, 0, 0);
-
-            Label title = new Label();
-            title.Text = "Alternador de Rede PMTP";
-            title.Font = Theme.Title;
-            title.ForeColor = Color.White;
-            title.Dock = DockStyle.Top;
-            title.AutoSize = true;
-            titles.Controls.Add(title);
-
-            Label subtitle = new Label();
-            subtitle.Text = "Escolha onde este computador está sendo usado";
-            subtitle.Font = Theme.Subtitle;
-            subtitle.ForeColor = Color.FromArgb(211, 233, 218);
-            subtitle.Dock = DockStyle.Top;
-            subtitle.AutoSize = true;
-            subtitle.Padding = new Padding(1, 2, 0, 0);
-            titles.Controls.Add(subtitle);
-            subtitle.BringToFront();
-
-            layout.Controls.Add(Branding.CreateHeaderBrand(), 1, 0);
-
-            return header;
-        }
-
-        private Panel BuildStatusPanel()
-        {
-            Panel panel = new Panel();
-            panel.Dock = DockStyle.Fill;
-            panel.BackColor = Theme.SoftGreen;
-            panel.Padding = new Padding(24, 8, 24, 8);
-
-            TableLayoutPanel outer = new TableLayoutPanel();
-            outer.Dock = DockStyle.Fill;
-            outer.ColumnCount = 2;
-            outer.RowCount = 1;
-            outer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            outer.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            outer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            panel.Controls.Add(outer);
-
-            TableLayoutPanel left = new TableLayoutPanel();
-            left.Dock = DockStyle.Fill;
-            left.ColumnCount = 1;
-            left.RowCount = 2;
-            left.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            left.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            outer.Controls.Add(left, 0, 0);
-
-            _lblStatus = new Label();
-            _lblStatus.Text = "Verificando...";
-            _lblStatus.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
-            _lblStatus.ForeColor = Theme.Primary;
-            _lblStatus.AutoSize = true;
-            _lblStatus.Margin = new Padding(0, 0, 0, 2);
-            left.Controls.Add(_lblStatus, 0, 0);
-
-            _lblDetail = new Label();
-            _lblDetail.Text = "Aguarde enquanto o status e carregado.";
-            _lblDetail.Font = Theme.Body;
-            _lblDetail.ForeColor = Theme.Text;
-            _lblDetail.Dock = DockStyle.Fill;
-            _lblDetail.AutoSize = false;
-            _lblDetail.TextAlign = ContentAlignment.TopLeft;
-            _lblDetail.Margin = new Padding(0);
-            left.Controls.Add(_lblDetail, 0, 1);
-
-            _lblService = new Label();
-            _lblService.Text = "Servico: verificando";
-            _lblService.Font = Theme.Small;
-            _lblService.ForeColor = Theme.Muted;
-            _lblService.AutoSize = true;
-            _lblService.TextAlign = ContentAlignment.TopRight;
-            _lblService.Margin = new Padding(12, 2, 0, 0);
-            outer.Controls.Add(_lblService, 1, 0);
-
-            return panel;
-        }
-
-        private Panel BuildFooter()
-        {
-            Panel footer = new Panel();
-            footer.Dock = DockStyle.Fill;
-            footer.BackColor = Theme.Card;
-            footer.Padding = new Padding(18, 14, 18, 12);
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            footer.Controls.Add(layout);
 
             FlowLayoutPanel left = new FlowLayoutPanel();
-            left.Dock = DockStyle.Left;
+            left.Dock = DockStyle.Fill;
             left.AutoSize = true;
-            left.FlowDirection = FlowDirection.LeftToRight;
             left.WrapContents = false;
+            left.FlowDirection = FlowDirection.LeftToRight;
+            left.BackColor = Color.Transparent;
             left.Margin = new Padding(0);
-            left.Padding = new Padding(0, 6, 0, 0);
-            footer.Controls.Add(left);
-
-            LinkLabel diagnostic = new LinkLabel();
-            diagnostic.Text = "Diagnostico";
-            diagnostic.AutoSize = true;
-            diagnostic.LinkColor = Theme.Accent;
-            diagnostic.Font = Theme.Small;
-            diagnostic.Margin = new Padding(0, 0, 16, 0);
-            diagnostic.LinkClicked += delegate { ShowDiagnostic(); };
-            left.Controls.Add(diagnostic);
+            left.Padding = new Padding(0, 9, 0, 0);
+            layout.Controls.Add(left, 0, 0);
 
             _lblVersion = new Label();
-            _lblVersion.Text = "v" + UpdateChecker.GetCurrentVersion().ToString(3);
+            _lblVersion.Text = CurrentVersionText();
             _lblVersion.AutoSize = true;
             _lblVersion.Font = Theme.Small;
             _lblVersion.ForeColor = Theme.Muted;
-            _lblVersion.Margin = new Padding(0, 1, 4, 0);
+            _lblVersion.BackColor = Color.Transparent;
+            _lblVersion.Margin = new Padding(0, 1, 5, 0);
             left.Controls.Add(_lblVersion);
 
             Label separator = new Label();
@@ -214,72 +361,138 @@ namespace AlternadorRedePMTP.UI
             separator.AutoSize = true;
             separator.Font = Theme.Small;
             separator.ForeColor = Theme.Muted;
-            separator.Margin = new Padding(0, 1, 4, 0);
+            separator.BackColor = Color.Transparent;
+            separator.Margin = new Padding(0, 1, 5, 0);
             left.Controls.Add(separator);
 
-            _lnkUpdate = new LinkLabel();
-            _lnkUpdate.Text = "atualizar";
-            _lnkUpdate.AutoSize = true;
-            _lnkUpdate.LinkColor = Theme.Accent;
-            _lnkUpdate.Font = Theme.Small;
-            _lnkUpdate.Margin = new Padding(0, 0, 0, 0);
+            _lnkUpdate = CreateLink("atualizar");
             _lnkUpdate.LinkClicked += delegate { CheckUpdates(); };
             left.Controls.Add(_lnkUpdate);
 
+            Label spacer = new Label();
+            spacer.Text = "";
+            spacer.AutoSize = false;
+            spacer.Width = 20;
+            spacer.Height = 1;
+            spacer.Margin = new Padding(0);
+            left.Controls.Add(spacer);
+
+            _lnkDiagnostic = CreateLink("Diagnóstico");
+            _lnkDiagnostic.LinkClicked += delegate { ShowDiagnostic(); };
+            left.Controls.Add(_lnkDiagnostic);
+
             FlowLayoutPanel buttons = new FlowLayoutPanel();
-            buttons.Dock = DockStyle.Right;
+            buttons.Dock = DockStyle.Fill;
             buttons.FlowDirection = FlowDirection.RightToLeft;
             buttons.WrapContents = false;
             buttons.AutoSize = true;
-            footer.Controls.Add(buttons);
+            buttons.BackColor = Color.Transparent;
+            buttons.Margin = new Padding(0);
+            layout.Controls.Add(buttons, 1, 0);
 
-            _btnApply = MakeButton("Aplicar perfil", Theme.Accent, Color.White, 170, 40);
-            _btnApply.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            _btnApply = CreateActionButton("Aplicar perfil", ModernButtonKind.Primary, 184, 42, AppIconKind.Check);
+            _btnApply.Margin = new Padding(10, 0, 0, 0);
             _btnApply.Click += delegate { ApplySelected(); };
             buttons.Controls.Add(_btnApply);
 
-            _btnRefresh = MakeButton("Recarregar", Theme.SoftGray, Theme.Text, 95, 36);
-            _btnRefresh.Click += delegate { LoadData(); };
-            buttons.Controls.Add(_btnRefresh);
-
-            _btnConfigure = MakeButton("Configurar", Theme.SoftGray, Theme.Text, 105, 36);
+            _btnConfigure = CreateActionButton("Configurar", ModernButtonKind.Secondary, 128, 38, AppIconKind.Settings);
+            _btnConfigure.Margin = new Padding(8, 2, 0, 0);
             _btnConfigure.Click += delegate { OpenConfiguration(); };
             buttons.Controls.Add(_btnConfigure);
 
-            _btnExit = MakeButton("Sair", Theme.SoftGray, Theme.Text, 70, 36);
+            _btnRefresh = CreateActionButton("Recarregar", ModernButtonKind.Ghost, 118, 38, AppIconKind.Refresh);
+            _btnRefresh.Margin = new Padding(6, 2, 0, 0);
+            _btnRefresh.Click += delegate { LoadData(); };
+            buttons.Controls.Add(_btnRefresh);
+
+            _btnExit = CreateActionButton("Sair", ModernButtonKind.Ghost, 78, 38, null);
+            _btnExit.Margin = new Padding(6, 2, 0, 0);
             _btnExit.Click += delegate { Close(); };
             buttons.Controls.Add(_btnExit);
 
             return footer;
         }
 
-        private static Button MakeButton(string text, Color backColor, Color foreColor, int width, int height)
+        private static LinkLabel CreateLink(string text)
         {
-            Button button = new Button();
+            LinkLabel link = new LinkLabel();
+            link.Text = text;
+            link.AutoSize = true;
+            link.Font = Theme.Small;
+            link.LinkColor = Theme.Accent;
+            link.ActiveLinkColor = Theme.Primary;
+            link.VisitedLinkColor = Theme.Accent;
+            link.LinkBehavior = LinkBehavior.HoverUnderline;
+            link.BackColor = Color.Transparent;
+            link.Margin = new Padding(0, 1, 0, 0);
+            return link;
+        }
+
+        private static ModernButton CreateActionButton(
+            string text,
+            ModernButtonKind kind,
+            int width,
+            int height,
+            AppIconKind? icon)
+        {
+            ModernButton button = new ModernButton();
             button.Text = text;
+            button.Kind = kind;
+            button.Icon = icon;
             button.Width = width;
             button.Height = height;
-            button.FlatStyle = FlatStyle.Flat;
-            button.FlatAppearance.BorderSize = 0;
-            button.BackColor = backColor;
-            button.ForeColor = foreColor;
-            button.Font = Theme.BodyBold;
-            button.Margin = new Padding(6, 0, 0, 0);
+            button.SurfaceColor = Theme.Card;
             return button;
         }
 
         private void LoadData()
         {
-            if (_worker != null)
+            if (_loadWorker != null)
             {
                 return;
             }
 
-            _profiles.Clear();
-            _status = null;
-            _serviceOk = false;
-            _serviceError = null;
-            _configWarning = null;
+            _loading = true;
+            if (_profiles.Count == 0)
+            {
+                RenderCards();
+            }
+            SetBusy("Carregando informações...");
+            UpdateApplyButton();
+
+            _loadWorker = new BackgroundWorker();
+            _loadWorker.DoWork += delegate(object sender, DoWorkEventArgs args)
+            {
+                args.Result = BuildSnapshot();
+            };
+            _loadWorker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs args)
+            {
+                _loadWorker = null;
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                SetBusy(null);
+                SnapshotResult snapshot = args.Result as SnapshotResult;
+                if (snapshot != null)
+                {
+                    ApplySnapshot(snapshot);
+                }
+                else
+                {
+                    _loading = false;
+                    UpdateStatus();
+                }
+                UpdateApplyButton();
+            };
+            _loadWorker.RunWorkerAsync();
+        }
+
+        private SnapshotResult BuildSnapshot()
+        {
+            SnapshotResult snapshot = new SnapshotResult();
+            snapshot.Profiles = new List<ProfileInfo>();
 
             try
             {
@@ -297,20 +510,17 @@ namespace AlternadorRedePMTP.UI
                         (string.IsNullOrEmpty(profilesResponse.Detail) ? "" : "\r\n" + profilesResponse.Detail));
                 }
 
-                _status = statusResponse.Status;
+                snapshot.Status = statusResponse.Status;
                 if (profilesResponse.Profiles != null)
                 {
-                    _profiles.AddRange(profilesResponse.Profiles);
+                    snapshot.Profiles.AddRange(profilesResponse.Profiles);
                 }
-                if (!string.IsNullOrEmpty(profilesResponse.Detail))
-                {
-                    _configWarning = profilesResponse.Detail;
-                }
-                _serviceOk = true;
+                snapshot.ConfigWarning = profilesResponse.Detail;
+                snapshot.ServiceOk = true;
             }
             catch (Exception exception)
             {
-                _serviceError = exception.Message;
+                snapshot.ServiceError = exception.Message;
 
                 try
                 {
@@ -321,7 +531,7 @@ namespace AlternadorRedePMTP.UI
                         {
                             if (profile != null && profile.Visible)
                             {
-                                _profiles.Add(ProfileInfo.From(profile));
+                                snapshot.Profiles.Add(ProfileInfo.From(profile));
                             }
                         }
                     }
@@ -330,6 +540,19 @@ namespace AlternadorRedePMTP.UI
                 {
                 }
             }
+
+            return snapshot;
+        }
+
+        private void ApplySnapshot(SnapshotResult snapshot)
+        {
+            _profiles.Clear();
+            _profiles.AddRange(snapshot.Profiles);
+            _status = snapshot.Status;
+            _serviceOk = snapshot.ServiceOk;
+            _serviceError = snapshot.ServiceError;
+            _configWarning = snapshot.ConfigWarning;
+            _loading = false;
 
             if (string.IsNullOrEmpty(_selectedId) || !_profiles.Any(p => p.Id == _selectedId))
             {
@@ -354,47 +577,101 @@ namespace AlternadorRedePMTP.UI
             _cards.Controls.Clear();
             _cards.ColumnStyles.Clear();
             _cards.RowStyles.Clear();
-            _cards.ColumnCount = Math.Max(1, _profiles.Count);
+            _cards.ColumnCount = 1;
             _cards.RowCount = 1;
+            _cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            _cards.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-            if (_profiles.Count == 0)
+            if (_loading || _profiles.Count == 0)
             {
-                _cards.ColumnCount = 1;
-                _cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-                _cards.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-
-                Label empty = new Label();
-                empty.Text = "Nenhum perfil configurado.\r\n\r\nClique em Configurar (TI) para definir o IP, DNS e proxy.";
-                empty.Dock = DockStyle.Fill;
-                empty.TextAlign = ContentAlignment.MiddleCenter;
-                empty.ForeColor = Theme.Muted;
-                empty.Font = Theme.Body;
-                _cards.Controls.Add(empty, 0, 0);
+                _cards.Controls.Add(BuildEmptyState(), 0, 0);
+                _cards.ResumeLayout();
+                return;
             }
-            else
-            {
-                for (int i = 0; i < _profiles.Count; i++)
-                {
-                    _cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / _profiles.Count));
-                    _cards.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-                    ProfileInfo profile = _profiles[i];
-                    ProfileCard card = new ProfileCard(profile);
-                    card.Dock = DockStyle.Fill;
-                    card.SelectRequested += delegate(object sender, EventArgs args)
+            _cards.ColumnCount = _profiles.Count;
+            _cards.ColumnStyles.Clear();
+            for (int i = 0; i < _profiles.Count; i++)
+            {
+                _cards.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F / _profiles.Count));
+            }
+            _cards.RowCount = 1;
+            _cards.RowStyles.Clear();
+            _cards.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+            for (int i = 0; i < _profiles.Count; i++)
+            {
+                ProfileInfo profile = _profiles[i];
+                ProfileCard card = new ProfileCard(profile);
+                card.Dock = DockStyle.Fill;
+                card.Margin = new Padding(0, 0, i == _profiles.Count - 1 ? 0 : 14, 0);
+                card.SelectRequested += delegate(object sender, EventArgs args)
+                {
+                    ProfileCard selectedCard = sender as ProfileCard;
+                    if (selectedCard != null)
                     {
-                        ProfileCard selectedCard = sender as ProfileCard;
-                        if (selectedCard != null)
-                        {
-                            SelectProfile(selectedCard.Profile.Id);
-                        }
-                    };
-                    card.SetSelected(profile.Id == _selectedId);
-                    _cards.Controls.Add(card, i, 0);
-                }
+                        SelectProfile(selectedCard.Profile.Id);
+                    }
+                };
+                card.SetSelected(profile.Id == _selectedId);
+                _cards.Controls.Add(card, i, 0);
             }
 
             _cards.ResumeLayout();
+        }
+
+        private Control BuildEmptyState()
+        {
+            ModernCard card = new ModernCard();
+            card.Dock = DockStyle.Fill;
+            card.Radius = 12;
+            card.Margin = new Padding(0);
+
+            TableLayoutPanel layout = new TableLayoutPanel();
+            layout.Dock = DockStyle.Fill;
+            layout.ColumnCount = 1;
+            layout.RowCount = 5;
+            layout.BackColor = Color.Transparent;
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+            card.Controls.Add(layout);
+
+            IconDisc icon = new IconDisc();
+            icon.Kind = _loading ? AppIconKind.Refresh : AppIconKind.Info;
+            icon.Style = IconDiscStyle.Soft;
+            icon.BackColor = Theme.Card;
+            icon.Size = new Size(46, 46);
+            icon.Anchor = AnchorStyles.None;
+            icon.Margin = new Padding(0, 0, 0, 10);
+            layout.Controls.Add(icon, 0, 1);
+
+            Label title = new Label();
+            title.Text = _loading ? "Carregando perfis..." : "Nenhum perfil configurado";
+            title.Font = Theme.SectionTitle;
+            title.ForeColor = Theme.Text;
+            title.AutoSize = true;
+            title.Anchor = AnchorStyles.None;
+            title.BackColor = Color.Transparent;
+            title.Margin = new Padding(0, 0, 0, 4);
+            layout.Controls.Add(title, 0, 2);
+
+            Label message = new Label();
+            message.Text = _loading
+                ? "Aguarde enquanto o serviço retorna os perfis."
+                : "A equipe de TI precisa configurar os perfis antes do uso.";
+            message.Font = Theme.Small;
+            message.ForeColor = Theme.Muted;
+            message.AutoSize = true;
+            message.Anchor = AnchorStyles.None;
+            message.BackColor = Color.Transparent;
+            message.Margin = new Padding(0);
+            layout.Controls.Add(message, 0, 3);
+
+            return card;
         }
 
         private void SelectProfile(string id)
@@ -413,58 +690,136 @@ namespace AlternadorRedePMTP.UI
 
         private void UpdateStatus()
         {
-            if (!_serviceOk)
+            if (_loading)
             {
-                _lblStatus.Text = "Servico indisponivel";
-                _lblStatus.ForeColor = Theme.Danger;
-                _lblDetail.Text = "Instale ou inicie o servico AlternadorRedePMTP.\r\n" +
-                                  "Abra o PowerShell como administrador e execute Instalar.ps1.\r\n" +
-                                  "Detalhe: " + (_serviceError ?? "sem resposta");
-                _lblService.Text = "Servico: indisponivel";
-                _lblService.ForeColor = Theme.Danger;
+                _badge.Text = "Verificando...";
+                _badge.Tone = StatusTone.Neutral;
+                SetStatusValue(_valProfile, "—");
+                SetStatusValue(_valIp, "—");
+                SetStatusValue(_valGateway, "—");
+                SetStatusValue(_valDns, "—");
+                SetStatusValue(_valDhcp, "—");
+                SetStatusValue(_valProxy, "—");
+                _lblService.Text = "Conectando ao serviço...";
+                _lblService.ForeColor = Theme.Muted;
+                _tooltip.SetToolTip(_lblService, "");
                 UpdateApplyButton();
                 return;
             }
 
-            _lblStatus.ForeColor = Theme.Primary;
+            if (!_serviceOk)
+            {
+                _badge.Text = "Serviço indisponível";
+                _badge.Tone = StatusTone.Danger;
+                SetStatusValue(_valProfile, "—");
+                SetStatusValue(_valIp, "—");
+                SetStatusValue(_valGateway, "—");
+                SetStatusValue(_valDns, "—");
+                SetStatusValue(_valDhcp, "—");
+                SetStatusValue(_valProxy, "—");
+                _lblService.Text = "●  Serviço indisponível — verifique a instalação com a TI.";
+                _lblService.ForeColor = Theme.Danger;
+                _tooltip.SetToolTip(_lblService, _serviceError ?? "");
+                UpdateApplyButton();
+                return;
+            }
 
             if (_status == null)
             {
-                _lblStatus.Text = "Status: sem dados";
-                _lblDetail.Text = "O servico nao retornou o estado atual.";
-                _lblService.Text = "Servico: OK";
-                _lblService.ForeColor = Theme.Success;
+                _badge.Text = "Sem dados";
+                _badge.Tone = StatusTone.Warning;
+                _lblService.Text = "●  O serviço não retornou o estado atual.";
+                _lblService.ForeColor = Theme.Warning;
+                _tooltip.SetToolTip(_lblService, "");
                 UpdateApplyButton();
                 return;
             }
 
             string profileName = string.IsNullOrEmpty(_status.CurrentProfileName)
-                ? "Nao identificado"
+                ? "Personalizado"
                 : _status.CurrentProfileName;
 
-            _lblStatus.Text = "Perfil atual: " + profileName;
-            _lblDetail.Text =
-                "IP: " + Safe(_status.Ip) +
-                "   Gateway: " + Safe(_status.Gateway) +
-                "   DHCP: " + Safe(_status.DhcpEnabled) + "\r\n" +
-                "DNS: " + Safe(_status.Dns) +
-                "   Proxy: " + (string.IsNullOrEmpty(_status.WinHttpProxy) ? "?" : _status.WinHttpProxy);
+            SetStatusValue(_valProfile, profileName);
+            SetStatusValue(_valIp, _status.Ip);
+            SetStatusValue(_valGateway, _status.Gateway);
+            SetStatusValue(_valDns, _status.Dns);
+            SetStatusValue(_valDhcp, FormatDhcp(_status.DhcpEnabled));
+            SetStatusValue(_valProxy, FormatProxy(_status.WinHttpProxy));
 
-            _lblService.Text = "Servico: OK  •  v" + Safe(_status.ServiceVersion) +
-                               "  •  Config v" + Safe(_status.ConfigVersion);
-            _lblService.ForeColor = Theme.Success;
+            bool warning = !string.IsNullOrEmpty(_configWarning);
+            _badge.Text = warning ? "Configuração incompleta" : "Operacional";
+            _badge.Tone = warning ? StatusTone.Warning : StatusTone.Success;
 
-            if (_status.LastApplied != null)
+            string serviceLine = "●  Serviço operacional  •  v" + DisplayVersion(_status.ServiceVersion) +
+                                 "  •  Config v" + Safe(_status.ConfigVersion);
+            if (!string.IsNullOrEmpty(_status.LastApplied))
             {
-                _lblService.Text += "  •  " + _status.LastApplied;
+                serviceLine += "  •  Última aplicação: " + _status.LastApplied;
             }
 
-            if (!string.IsNullOrEmpty(_configWarning))
+            if (warning)
             {
-                _lblDetail.Text += "\r\nAtencao: configuracao incompleta. Abra Configurar.";
+                _lblService.Text = "●  Configuração incompleta — a TI precisa revisar os perfis.";
+                _lblService.ForeColor = Theme.Warning;
+                _tooltip.SetToolTip(_lblService, _configWarning);
+            }
+            else
+            {
+                _lblService.Text = serviceLine;
+                _lblService.ForeColor = Theme.Success;
+                _tooltip.SetToolTip(_lblService, serviceLine);
             }
 
             UpdateApplyButton();
+        }
+
+        private void SetStatusValue(Label label, string text)
+        {
+            string value = string.IsNullOrEmpty(text) ? "—" : text;
+            label.Text = value;
+            _tooltip.SetToolTip(label, string.IsNullOrEmpty(text) || text == "—" ? "" : text);
+        }
+
+        private static string FormatDhcp(string value)
+        {
+            if (string.Equals(value, "Sim", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Ativado";
+            }
+            if (string.Equals(value, "Nao", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(value, "Não", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Desativado";
+            }
+            if (string.Equals(value, "?", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Desconhecido";
+            }
+            return value;
+        }
+
+        private static string FormatProxy(string value)
+        {
+            if (string.IsNullOrEmpty(value) ||
+                string.Equals(value, "Indisponivel", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(value, "Indisponível", StringComparison.OrdinalIgnoreCase))
+            {
+                return "—";
+            }
+            if (string.Equals(value, "Direto", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Sem proxy";
+            }
+            if (string.Equals(value, "Automatico", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(value, "Automático", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Automático";
+            }
+            if (value.StartsWith("Proxy ", StringComparison.OrdinalIgnoreCase))
+            {
+                return value.Substring(6);
+            }
+            return value;
         }
 
         private static string Safe(string value)
@@ -472,10 +827,41 @@ namespace AlternadorRedePMTP.UI
             return string.IsNullOrEmpty(value) ? "-" : value;
         }
 
+        private static string DisplayVersion(string version)
+        {
+            if (string.IsNullOrEmpty(version))
+            {
+                return "?";
+            }
+
+            Version parsed;
+            if (Version.TryParse(version, out parsed) && parsed.Build >= 0)
+            {
+                return parsed.Major + "." + parsed.Minor + "." + parsed.Build;
+            }
+            return version;
+        }
+
+        private static string CurrentVersionText()
+        {
+            Version version = UpdateChecker.GetCurrentVersion();
+            return "v" + DisplayVersion(version.ToString());
+        }
+
+        private void SetBusy(string text)
+        {
+            bool active = !string.IsNullOrEmpty(text);
+            _lblBusy.Text = active ? text : "";
+            _lblBusy.Visible = active;
+            _busy.Active = active;
+        }
+
         private void UpdateApplyButton()
         {
-            bool idle = _worker == null && _updateWorker == null;
+            bool idle = _loadWorker == null && _applyWorker == null && _updateWorker == null;
+
             _btnApply.Enabled = _serviceOk && _selectedId != null && idle;
+            _btnApply.Text = _applyWorker == null ? "Aplicar perfil" : "Aplicando...";
             _btnRefresh.Enabled = idle;
             _lnkUpdate.Enabled = idle;
             _btnConfigure.Enabled = idle;
@@ -483,11 +869,12 @@ namespace AlternadorRedePMTP.UI
 
         private void CheckUpdates()
         {
-            if (_updateWorker != null)
+            if (_updateWorker != null || _loadWorker != null || _applyWorker != null)
             {
                 return;
             }
 
+            SetBusy("Verificando atualizações...");
             _updateWorker = new BackgroundWorker();
             _updateWorker.DoWork += delegate(object sender, DoWorkEventArgs args)
             {
@@ -496,6 +883,12 @@ namespace AlternadorRedePMTP.UI
             _updateWorker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs args)
             {
                 _updateWorker = null;
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                SetBusy(null);
                 UpdateApplyButton();
 
                 if (args.Error is ProxyAuthRequiredException)
@@ -513,9 +906,9 @@ namespace AlternadorRedePMTP.UI
                 if (args.Error != null)
                 {
                     MessageBox.Show(
-                        "Nao foi possivel verificar as atualizacoes.\r\n\r\n" +
-                        "Verifique a internet.\r\n\r\n" + args.Error.Message,
-                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        "Não foi possível verificar as atualizações.\r\n\r\n" +
+                        "Verifique a conexão com a internet e tente novamente.",
+                        "Atualizações", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
@@ -525,26 +918,26 @@ namespace AlternadorRedePMTP.UI
 
                 if (info == null || !Version.TryParse(info.Version, out remote))
                 {
-                    MessageBox.Show("O manifesto de atualizacao retornou uma versao invalida.",
-                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    MessageBox.Show("O manifesto de atualização retornou uma versão inválida.",
+                        "Atualizações", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
 
                 if (remote <= current)
                 {
                     MessageBox.Show(
-                        "Voce ja esta usando a versao mais recente (" + current + ").",
-                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        "Você já está usando a versão mais recente (" + current + ").",
+                        "Atualizações", MessageBoxButtons.OK, MessageBoxIcon.Information);
                     return;
                 }
 
-                string message = "Nova versao disponivel: " + remote + "\r\n" +
-                                 "Versao instalada: " + current + "\r\n\r\n" +
+                string message = "Nova versão disponível: " + remote + "\r\n" +
+                                 "Versão instalada: " + current + "\r\n\r\n" +
                                  (string.IsNullOrEmpty(info.Notes) ? "" : info.Notes + "\r\n\r\n") +
                                  "Deseja baixar e instalar agora?\r\n" +
-                                 "O aplicativo sera fechado e o Windows pedira elevacao uma vez.";
+                                 "O aplicativo será fechado e o Windows pedirá elevação uma vez.";
 
-                DialogResult answer = MessageBox.Show(message, "Atualizacao disponivel",
+                DialogResult answer = MessageBox.Show(message, "Atualização disponível",
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
                 if (answer == DialogResult.Yes)
@@ -558,6 +951,7 @@ namespace AlternadorRedePMTP.UI
 
         private void DownloadUpdate(UpdateInfo info)
         {
+            SetBusy("Baixando atualização...");
             _updateWorker = new BackgroundWorker();
             _updateWorker.DoWork += delegate(object sender, DoWorkEventArgs args)
             {
@@ -566,6 +960,12 @@ namespace AlternadorRedePMTP.UI
             _updateWorker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs args)
             {
                 _updateWorker = null;
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                SetBusy(null);
                 UpdateApplyButton();
 
                 if (args.Error is ProxyAuthRequiredException)
@@ -583,24 +983,25 @@ namespace AlternadorRedePMTP.UI
                 if (args.Error != null)
                 {
                     MessageBox.Show(
-                        "Falha ao baixar a atualizacao.\r\n\r\n" + args.Error.Message,
-                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        "Não foi possível baixar a atualização.\r\n\r\n" +
+                        "Verifique a conexão com a internet e tente novamente.",
+                        "Atualizações", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
 
                 string file = args.Result as string;
                 if (string.IsNullOrEmpty(file) || !System.IO.File.Exists(file))
                 {
-                    MessageBox.Show("O arquivo de atualizacao nao foi encontrado.",
-                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("O arquivo de atualização não foi encontrado.",
+                        "Atualizações", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
 
                 DialogResult answer = MessageBox.Show(
-                    "Atualizacao baixada e verificada.\r\n\r\n" +
-                    "O aplicativo sera fechado para instalar. " +
+                    "Atualização baixada e verificada.\r\n\r\n" +
+                    "O aplicativo será fechado para instalar. " +
                     "Ao terminar, abra o Alternador de Rede PMTP novamente.",
-                    "Instalar atualizacao", MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
+                    "Instalar atualização", MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
 
                 if (answer != DialogResult.OK)
                 {
@@ -615,13 +1016,13 @@ namespace AlternadorRedePMTP.UI
                 }
                 catch (Win32Exception)
                 {
-                    MessageBox.Show("A instalacao da atualizacao foi cancelada.",
-                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    MessageBox.Show("A instalação da atualização foi cancelada.",
+                        "Atualizações", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
-                catch (Exception exception)
+                catch (Exception)
                 {
-                    MessageBox.Show("Nao foi possivel iniciar o instalador:\r\n" + exception.Message,
-                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Não foi possível iniciar o instalador da atualização.",
+                        "Atualizações", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
             _updateWorker.RunWorkerAsync();
@@ -633,18 +1034,22 @@ namespace AlternadorRedePMTP.UI
             ProfileInfo profile = _profiles.FirstOrDefault(p => p.Id == _selectedId);
             if (profile == null)
             {
-                MessageBox.Show("Selecione um perfil.", "Aplicar perfil",
+                MessageBox.Show("Selecione um perfil antes de aplicar.", "Aplicar perfil",
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
 
-            string question = "Aplicar o perfil \"" + profile.Name + "\" neste computador?";
-            if (profile.ProxyEnabled)
-            {
-                question += "\r\n\r\nProxy: " + profile.ProxyServer;
-            }
+            string ipv4 = string.Equals(profile.Mode, "dhcp", StringComparison.OrdinalIgnoreCase)
+                ? "Automático (DHCP)"
+                : (string.IsNullOrEmpty(profile.Ip) ? "Não configurado" : profile.Ip);
 
-            DialogResult answer = MessageBox.Show(question, "Confirmar troca",
+            string question = "Aplicar o perfil \"" + profile.Name + "\" neste computador?\r\n\r\n" +
+                              "IPv4: " + ipv4 + "\r\n" +
+                              "Proxy: " + (profile.ProxyEnabled
+                                  ? (string.IsNullOrEmpty(profile.ProxyServer) ? "Configurado" : profile.ProxyServer)
+                                  : "Sem proxy");
+
+            DialogResult answer = MessageBox.Show(question, "Confirmar troca de perfil",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question);
 
             if (answer != DialogResult.Yes)
@@ -652,15 +1057,12 @@ namespace AlternadorRedePMTP.UI
                 return;
             }
 
-            _btnApply.Enabled = false;
-            _btnRefresh.Enabled = false;
-            _btnConfigure.Enabled = false;
-            _lblStatus.Text = "Aplicando perfil " + profile.Name + "...";
-            _lblStatus.ForeColor = Theme.Primary;
-            Cursor = Cursors.WaitCursor;
+            SetBusy("Aplicando perfil...");
+            _badge.Text = "Aplicando perfil";
+            _badge.Tone = StatusTone.Info;
 
-            _worker = new BackgroundWorker();
-            _worker.DoWork += delegate(object sender, DoWorkEventArgs args)
+            _applyWorker = new BackgroundWorker();
+            _applyWorker.DoWork += delegate(object sender, DoWorkEventArgs args)
             {
                 ApplyUiResult result = new ApplyUiResult();
                 try
@@ -678,48 +1080,59 @@ namespace AlternadorRedePMTP.UI
                 }
                 args.Result = result;
             };
-            _worker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs args)
+            _applyWorker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs args)
             {
-                _worker = null;
-                Cursor = Cursors.Default;
+                _applyWorker = null;
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                SetBusy(null);
 
                 ApplyUiResult result = args.Result as ApplyUiResult;
                 if (result == null)
                 {
-                    MessageBox.Show("Falha inesperada ao aplicar o perfil.", "Erro",
-                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show("Ocorreu uma falha inesperada ao aplicar o perfil.",
+                        "Aplicar perfil", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 else if (!string.IsNullOrEmpty(result.Error))
                 {
-                    MessageBox.Show("Nao foi possivel aplicar o perfil:\r\n\r\n" + result.Error,
-                        "Erro", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    MessageBox.Show(
+                        "Não foi possível aplicar o perfil.\r\n\r\n" +
+                        "Verifique se o serviço está em execução e tente novamente.",
+                        "Aplicar perfil", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 else if (result.Response == null || !result.Response.Ok)
                 {
                     string detail = result.Response == null ? "" : result.Response.Detail;
                     MessageBox.Show(
-                        (result.Response == null ? "O servico nao respondeu." : result.Response.Message) +
+                        (result.Response == null
+                            ? "O serviço não respondeu. Verifique se ele está em execução."
+                            : result.Response.Message) +
                         (string.IsNullOrEmpty(detail) ? "" : "\r\n\r\n" + detail),
-                        "Perfil nao aplicado", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        "Perfil não aplicado", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
                 else if (!result.ProxyOk)
                 {
                     MessageBox.Show(
-                        "A rede foi alterada, mas o proxy do usuario nao foi aplicado.\r\n\r\n" +
-                        (string.IsNullOrEmpty(result.Response.Detail) ? "" : result.Response.Detail),
-                        "Atencao", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        "A rede foi alterada, mas o proxy do usuário não foi aplicado.\r\n\r\n" +
+                        "Abra o Diagnóstico ou avise a TI.",
+                        "Atenção", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
                 else
                 {
                     MessageBox.Show(
-                        result.Response.Message + "\r\n\r\n" +
+                        "Perfil \"" + profile.Name + "\" aplicado com sucesso.\r\n\r\n" +
                         (string.IsNullOrEmpty(result.Response.Detail) ? "" : result.Response.Detail),
                         "Perfil aplicado", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
 
+                UpdateApplyButton();
                 LoadData();
             };
-            _worker.RunWorkerAsync();
+            _applyWorker.RunWorkerAsync();
+            UpdateApplyButton();
         }
 
         private NetworkCredential PromptProxyLogin()
@@ -759,12 +1172,12 @@ namespace AlternadorRedePMTP.UI
             }
             catch (Win32Exception)
             {
-                // Usuario cancelou o UAC.
+                // O usuário cancelou a elevação.
             }
-            catch (Exception exception)
+            catch (Exception)
             {
-                MessageBox.Show("Nao foi possivel abrir a configuracao:\r\n" + exception.Message,
-                    "Configuracao", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Não foi possível abrir a configuração.",
+                    "Configuração", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -773,24 +1186,43 @@ namespace AlternadorRedePMTP.UI
             string text =
                 "Alternador de Rede PMTP\r\n" +
                 "Fornecedor: Prefeitura Municipal de Três Pontas\r\n" +
-                "Divisão de Tecnologia da Informação (DTI)\r\n\r\n" +
-                "Servico: " + (_serviceOk ? "OK" : "indisponivel") + "\r\n" +
+                "Divisão de Tecnologia da Informação (DTI)\r\n" +
+                "Versão do aplicativo: " + CurrentVersionText() + "\r\n\r\n" +
+                "Serviço: " + (_serviceOk ? "OK" : "indisponível") + "\r\n" +
                 (_status == null ? "" :
                     "Perfil: " + Safe(_status.CurrentProfileName) + "\r\n" +
                     "Adaptador: " + Safe(_status.AdapterName) + "\r\n" +
-                    "Descricao: " + Safe(_status.AdapterDescription) + "\r\n" +
+                    "Descrição: " + Safe(_status.AdapterDescription) + "\r\n" +
                     "IP: " + Safe(_status.Ip) + "\r\n" +
-                    "Mascara: " + Safe(_status.Mask) + "\r\n" +
+                    "Máscara: " + Safe(_status.Mask) + "\r\n" +
                     "Gateway: " + Safe(_status.Gateway) + "\r\n" +
                     "DNS: " + Safe(_status.Dns) + "\r\n" +
                     "DHCP: " + Safe(_status.DhcpEnabled) + "\r\n" +
                     "WinHTTP: " + Safe(_status.WinHttpProxy) + "\r\n" +
-                    "Proxy do usuario: " + ProxyManager.GetSummary() + "\r\n") +
+                    "Proxy do usuário: " + ProxyManager.GetSummary() + "\r\n") +
                 "\r\nConfig: " + AppConfig.ConfigPath +
                 "\r\nLogs: " + AppConfig.LogDirectory +
-                (_serviceError == null ? "" : "\r\n\r\nErro do servico: " + _serviceError);
+                (_serviceError == null ? "" : "\r\n\r\nErro do serviço: " + _serviceError);
 
-            MessageBox.Show(text, "Diagnostico", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(text, "Diagnóstico", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                _tooltip.Dispose();
+            }
+            base.Dispose(disposing);
+        }
+
+        private class SnapshotResult
+        {
+            public ServiceStatus Status { get; set; }
+            public List<ProfileInfo> Profiles { get; set; }
+            public bool ServiceOk { get; set; }
+            public string ServiceError { get; set; }
+            public string ConfigWarning { get; set; }
         }
 
         private class ApplyUiResult

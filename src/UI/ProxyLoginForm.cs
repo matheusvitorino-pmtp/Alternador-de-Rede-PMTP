@@ -7,8 +7,8 @@ namespace AlternadorRedePMTP.UI
 {
     public class ProxyLoginForm : Form
     {
-        private readonly TextBox _txtUser;
-        private readonly TextBox _txtPassword;
+        private readonly ModernTextBox _txtUser;
+        private readonly ModernTextBox _txtPassword;
         private NetworkCredential _credential;
 
         public ProxyLoginForm()
@@ -19,98 +19,107 @@ namespace AlternadorRedePMTP.UI
             MaximizeBox = false;
             MinimizeBox = false;
             ShowInTaskbar = false;
-            Size = new Size(440, 245);
+            ClientSize = new Size(540, 430);
             BackColor = Theme.Background;
             Font = Theme.Body;
             Icon = Branding.LoadAppIcon();
+            DoubleBuffered = true;
+
+            TableLayoutPanel root = new TableLayoutPanel();
+            root.Dock = DockStyle.Fill;
+            root.ColumnCount = 1;
+            root.RowCount = 2;
+            root.BackColor = Theme.Background;
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));
+            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            Controls.Add(root);
+
+            root.Controls.Add(new AppHeader(
+                "Proxy da Prefeitura",
+                "Informe suas credenciais para continuar",
+                ""), 0, 0);
+
+            Panel content = new Panel();
+            content.Dock = DockStyle.Fill;
+            content.BackColor = Theme.Background;
+            content.Padding = new Padding(20, 16, 20, 20);
+            root.Controls.Add(content, 1, 0);
+
+            ModernCard card = new ModernCard();
+            card.Dock = DockStyle.Fill;
+            card.Radius = 14;
+            card.Padding = new Padding(22, 18, 22, 18);
+            content.Controls.Add(card);
 
             TableLayoutPanel layout = new TableLayoutPanel();
             layout.Dock = DockStyle.Fill;
-            layout.ColumnCount = 2;
-            layout.RowCount = 5;
-            layout.Padding = new Padding(18, 14, 18, 10);
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 90));
+            layout.ColumnCount = 1;
+            layout.RowCount = 6;
+            layout.BackColor = Color.Transparent;
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            Controls.Add(layout);
+            card.Controls.Add(layout);
 
             Label explanation = new Label();
-            explanation.Text = "O proxy da Prefeitura pediu autenticacao para buscar atualizacoes.\r\n" +
-                               "Informe o usuario e a senha do proxy.";
-            explanation.AutoSize = true;
+            explanation.Text = "O proxy da Prefeitura pediu autenticação. Informe seu usuário e senha do proxy para continuar.";
+            explanation.Font = Theme.Body;
             explanation.ForeColor = Theme.Text;
-            explanation.Margin = new Padding(0, 0, 0, 10);
+            explanation.AutoSize = false;
+            explanation.Dock = DockStyle.Top;
+            explanation.Height = 40;
+            explanation.BackColor = Color.Transparent;
+            explanation.Margin = new Padding(0, 0, 0, 12);
             layout.Controls.Add(explanation, 0, 0);
-            layout.SetColumnSpan(explanation, 2);
 
-            Label userLabel = new Label();
-            userLabel.Text = "Usuario";
-            userLabel.Dock = DockStyle.Fill;
-            userLabel.TextAlign = ContentAlignment.MiddleLeft;
-            userLabel.ForeColor = Theme.Text;
-            layout.Controls.Add(userLabel, 0, 1);
-
-            _txtUser = new TextBox();
-            _txtUser.Dock = DockStyle.Fill;
+            _txtUser = new ModernTextBox();
             _txtUser.Text = Environment.UserName;
-            _txtUser.Margin = new Padding(3, 4, 3, 4);
-            layout.Controls.Add(_txtUser, 1, 1);
+            layout.Controls.Add(BuildField("Usuário", _txtUser), 0, 1);
 
-            Label passwordLabel = new Label();
-            passwordLabel.Text = "Senha";
-            passwordLabel.Dock = DockStyle.Fill;
-            passwordLabel.TextAlign = ContentAlignment.MiddleLeft;
-            passwordLabel.ForeColor = Theme.Text;
-            layout.Controls.Add(passwordLabel, 0, 2);
-
-            _txtPassword = new TextBox();
-            _txtPassword.Dock = DockStyle.Fill;
+            _txtPassword = new ModernTextBox();
             _txtPassword.UseSystemPasswordChar = true;
-            _txtPassword.Margin = new Padding(3, 4, 3, 4);
-            layout.Controls.Add(_txtPassword, 1, 2);
+            layout.Controls.Add(BuildField("Senha", _txtPassword), 0, 2);
 
             Label note = new Label();
-            note.Text = "A senha e usada somente nesta busca e nao sera armazenada.";
-            note.AutoSize = true;
+            note.Text = "A senha é usada somente nesta atualização e não será armazenada.";
+            note.Font = Theme.Tiny;
             note.ForeColor = Theme.Muted;
-            note.Font = Theme.Small;
-            note.Margin = new Padding(0, 8, 0, 0);
-            layout.Controls.Add(note, 1, 3);
+            note.AutoSize = false;
+            note.Dock = DockStyle.Top;
+            note.Height = 20;
+            note.BackColor = Color.Transparent;
+            note.Margin = new Padding(0, 2, 0, 0);
+            layout.Controls.Add(note, 0, 3);
 
             FlowLayoutPanel buttons = new FlowLayoutPanel();
             buttons.Dock = DockStyle.Fill;
             buttons.FlowDirection = FlowDirection.RightToLeft;
             buttons.WrapContents = false;
             buttons.AutoSize = true;
-            buttons.Margin = new Padding(0, 4, 0, 0);
-            layout.Controls.Add(buttons, 0, 4);
-            layout.SetColumnSpan(buttons, 2);
+            buttons.BackColor = Color.Transparent;
+            buttons.Margin = new Padding(0);
+            layout.Controls.Add(buttons, 0, 5);
 
-            Button ok = new Button();
+            ModernButton ok = new ModernButton();
             ok.Text = "Entrar";
-            ok.Width = 90;
-            ok.Height = 32;
-            ok.FlatStyle = FlatStyle.Flat;
-            ok.FlatAppearance.BorderSize = 0;
-            ok.BackColor = Theme.Accent;
-            ok.ForeColor = Color.White;
-            ok.Font = Theme.BodyBold;
+            ok.Kind = ModernButtonKind.Primary;
+            ok.Width = 104;
+            ok.Height = 38;
+            ok.SurfaceColor = Theme.Card;
+            ok.Margin = new Padding(8, 0, 0, 0);
             ok.Click += delegate { Accept(); };
             buttons.Controls.Add(ok);
 
-            Button cancel = new Button();
+            ModernButton cancel = new ModernButton();
             cancel.Text = "Cancelar";
-            cancel.Width = 90;
-            cancel.Height = 32;
-            cancel.FlatStyle = FlatStyle.Flat;
-            cancel.FlatAppearance.BorderSize = 0;
-            cancel.BackColor = Theme.SoftGray;
-            cancel.ForeColor = Theme.Text;
-            cancel.Font = Theme.BodyBold;
+            cancel.Kind = ModernButtonKind.Secondary;
+            cancel.Width = 104;
+            cancel.Height = 38;
+            cancel.SurfaceColor = Theme.Card;
             cancel.DialogResult = DialogResult.Cancel;
             buttons.Controls.Add(cancel);
 
@@ -124,6 +133,35 @@ namespace AlternadorRedePMTP.UI
             get { return _credential; }
         }
 
+        private static Control BuildField(string caption, Control input)
+        {
+            TableLayoutPanel field = new TableLayoutPanel();
+            field.Dock = DockStyle.Top;
+            field.AutoSize = true;
+            field.ColumnCount = 1;
+            field.RowCount = 2;
+            field.BackColor = Color.Transparent;
+            field.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            field.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            field.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            field.Margin = new Padding(0, 0, 0, 10);
+
+            Label label = new Label();
+            label.Text = caption;
+            label.Font = Theme.Caption;
+            label.ForeColor = Theme.Muted;
+            label.AutoSize = true;
+            label.BackColor = Color.Transparent;
+            label.Margin = new Padding(1, 0, 0, 4);
+            field.Controls.Add(label, 0, 0);
+
+            input.Dock = DockStyle.Top;
+            input.Margin = new Padding(0);
+            field.Controls.Add(input, 0, 1);
+
+            return field;
+        }
+
         private void Accept()
         {
             string user = (_txtUser.Text ?? "").Trim();
@@ -131,7 +169,7 @@ namespace AlternadorRedePMTP.UI
 
             if (string.IsNullOrEmpty(user) || string.IsNullOrEmpty(password))
             {
-                MessageBox.Show("Informe usuario e senha do proxy.",
+                MessageBox.Show("Informe usuário e senha do proxy.",
                     "Proxy da Prefeitura", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }

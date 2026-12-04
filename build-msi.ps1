@@ -44,8 +44,8 @@ if ($Clean -and (Test-Path $obj)) {
 }
 New-Item -ItemType Directory -Force -Path $obj, $dist | Out-Null
 
-$productVersion = '1.0.3'
-$productVersion4 = '1.0.3.0'
+$productVersion = '1.1.0'
+$productVersion4 = '1.1.0.0'
 $wixobj = Join-Path $obj 'Product.wixobj'
 $msi = Join-Path $dist ('AlternadorRedePMTP-' + $productVersion + '.msi')
 
@@ -99,7 +99,7 @@ $manifest = [ordered]@{
     Version = $productVersion
     Url = 'https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/dist/AlternadorRedePMTP-' + $productVersion + '.msi?v=' + $hash.Hash.ToLowerInvariant()
     Sha256 = $hash.Hash.ToLowerInvariant()
-    Notes = 'Correcoes e melhorias do Alternador de Rede PMTP.'
+    Notes = 'Redesign visual da interface e melhorias de usabilidade.'
 }
 $manifestJson = $manifest | ConvertTo-Json
 [System.IO.File]::WriteAllText(
@@ -112,5 +112,3 @@ Write-Host 'MSI gerado:'
 Write-Host ('  ' + $msi)
 Write-Host ('  ' + $hashFile)
 Write-Host ('  ' + $hashLine)
-
-

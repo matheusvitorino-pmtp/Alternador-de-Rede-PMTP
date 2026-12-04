@@ -10,21 +10,24 @@ namespace AlternadorRedePMTP.UI
     {
         private AppConfig _config;
         private readonly List<ProfileEditor> _editors = new List<ProfileEditor>();
-        private TabControl _tabs;
+        private readonly List<ProfileTabButton> _tabButtons = new List<ProfileTabButton>();
+        private Panel _editorHost;
+        private int _selectedIndex = -1;
 
         public AdminForm()
         {
-            Text = "Configuracao - Alternador de Rede PMTP";
+            Text = "Configuração - Alternador de Rede PMTP";
             StartPosition = FormStartPosition.CenterScreen;
-            Size = new Size(880, 780);
-            MinimumSize = new Size(800, 680);
+            Size = new Size(1040, 800);
+            MinimumSize = new Size(940, 720);
             BackColor = Theme.Background;
             Font = Theme.Body;
             Icon = Branding.LoadAppIcon();
+            DoubleBuffered = true;
 
             if (!IsAdministrator())
             {
-                MessageBox.Show("Abra a configuracao como administrador.", "Permissao",
+                MessageBox.Show("Abra a configuração como administrador.", "Permissão",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Load += delegate { Close(); };
                 return;
@@ -54,10 +57,10 @@ namespace AlternadorRedePMTP.UI
             {
                 _config = AppConfig.Load();
             }
-            catch (Exception exception)
+            catch (Exception)
             {
-                MessageBox.Show("Nao foi possivel ler a configuracao atual:\r\n" + exception.Message,
-                    "Configuracao", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show("Não foi possível ler a configuração atual. Os valores padrão serão exibidos.",
+                    "Configuração", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 _config = null;
             }
 
@@ -82,58 +85,34 @@ namespace AlternadorRedePMTP.UI
             root.Dock = DockStyle.Fill;
             root.ColumnCount = 1;
             root.RowCount = 3;
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 100));
+            root.BackColor = Theme.Background;
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));
             root.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
+            root.RowStyles.Add(new RowStyle(SizeType.Absolute, 84));
             Controls.Add(root);
 
-            Panel header = new Panel();
-            header.Dock = DockStyle.Fill;
-            header.BackColor = Theme.Primary;
-            header.Padding = new Padding(22, 12, 22, 10);
+            root.Controls.Add(new AppHeader(
+                "Configuração da TI",
+                "Gerencie os perfis de rede. Somente a equipe de TI deve alterar estes parâmetros.",
+                CurrentVersionText()), 0, 0);
 
-            TableLayoutPanel headerLayout = new TableLayoutPanel();
-            headerLayout.Dock = DockStyle.Fill;
-            headerLayout.ColumnCount = 2;
-            headerLayout.RowCount = 1;
-            headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            headerLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 310));
-            headerLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            headerLayout.BackColor = Color.Transparent;
-            header.Controls.Add(headerLayout);
+            TableLayoutPanel content = new TableLayoutPanel();
+            content.Dock = DockStyle.Fill;
+            content.ColumnCount = 2;
+            content.RowCount = 1;
+            content.BackColor = Theme.Background;
+            content.Padding = new Padding(20, 18, 20, 16);
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 218));
+            content.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            root.Controls.Add(content, 0, 1);
 
-            Panel titles = new Panel();
-            titles.Dock = DockStyle.Fill;
-            titles.BackColor = Color.Transparent;
-            headerLayout.Controls.Add(titles, 0, 0);
-
-            Label title = new Label();
-            title.Text = "Configuração da TI";
-            title.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
-            title.ForeColor = Color.White;
-            title.Dock = DockStyle.Top;
-            title.AutoSize = true;
-            titles.Controls.Add(title);
-
-            Label subtitle = new Label();
-            subtitle.Text = "Defina o IP, DNS e proxy de cada perfil. O usuário final apenas escolhe o perfil.";
-            subtitle.Font = Theme.Subtitle;
-            subtitle.ForeColor = Color.FromArgb(211, 233, 218);
-            subtitle.Dock = DockStyle.Top;
-            subtitle.AutoSize = true;
-            subtitle.Padding = new Padding(0, 4, 0, 0);
-            titles.Controls.Add(subtitle);
-            subtitle.BringToFront();
-
-            headerLayout.Controls.Add(Branding.CreateHeaderBrand(), 1, 0);
-
-            root.Controls.Add(header, 0, 0);
-
-            _tabs = new TabControl();
-            _tabs.Dock = DockStyle.Fill;
-            _tabs.Font = Theme.Body;
-            _tabs.Padding = new Point(14, 5);
-            root.Controls.Add(_tabs, 0, 1);
+            _editorHost = new Panel();
+            _editorHost.Dock = DockStyle.Fill;
+            _editorHost.BackColor = Theme.Background;
+            _editorHost.Padding = new Padding(0);
+            _editorHost.Margin = new Padding(0);
+            content.Controls.Add(_editorHost, 1, 0);
 
             foreach (NetworkProfile profile in _config.Profiles)
             {
@@ -142,74 +121,229 @@ namespace AlternadorRedePMTP.UI
                     continue;
                 }
 
-                TabPage page = new TabPage(profile.Name);
-                page.BackColor = Theme.Background;
-                page.Padding = new Padding(4);
-
                 ProfileEditor editor = new ProfileEditor(profile);
                 editor.Dock = DockStyle.Fill;
-                page.Controls.Add(editor);
-
-                _tabs.TabPages.Add(page);
+                editor.Visible = false;
+                _editorHost.Controls.Add(editor);
                 _editors.Add(editor);
             }
 
-            if (_tabs.TabPages.Count > 0)
+            content.Controls.Add(BuildSidebar(), 0, 0);
+
+            if (_editors.Count > 0)
             {
-                _tabs.SelectedIndex = 0;
+                SelectTab(0);
+            }
+            else
+            {
+                Label empty = new Label();
+                empty.Text = "Nenhum perfil configurado.";
+                empty.Dock = DockStyle.Fill;
+                empty.TextAlign = ContentAlignment.MiddleCenter;
+                empty.ForeColor = Theme.Muted;
+                _editorHost.Controls.Add(empty);
             }
 
             root.Controls.Add(BuildFooter(), 0, 2);
         }
 
-        private Panel BuildFooter()
+        private Control BuildSidebar()
+        {
+            int tabCount = _config.Profiles.Count;
+            TableLayoutPanel sidebar = new TableLayoutPanel();
+            sidebar.Dock = DockStyle.Fill;
+            sidebar.ColumnCount = 1;
+            sidebar.RowCount = tabCount + 3;
+            sidebar.BackColor = Theme.Background;
+            sidebar.Margin = new Padding(0, 0, 18, 0);
+            sidebar.Padding = new Padding(0);
+            sidebar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+
+            Label caption = new Label();
+            caption.Text = "Perfis configurados";
+            caption.Font = Theme.SmallBold;
+            caption.ForeColor = Theme.Muted;
+            caption.AutoSize = true;
+            caption.BackColor = Color.Transparent;
+            caption.Margin = new Padding(2, 0, 0, 8);
+            sidebar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            sidebar.Controls.Add(caption, 0, 0);
+
+            int row = 1;
+            foreach (NetworkProfile profile in _config.Profiles)
+            {
+                if (profile == null)
+                {
+                    continue;
+                }
+
+                int index = _tabButtons.Count;
+                ProfileTabButton button = new ProfileTabButton(
+                    profile.Name,
+                    BuildTabCaption(profile),
+                    GetProfileIcon(profile));
+                button.Dock = DockStyle.Fill;
+                button.Margin = new Padding(0, 0, 0, 8);
+                button.Click += delegate { SelectTab(index); };
+                sidebar.RowStyles.Add(new RowStyle(SizeType.Absolute, 66));
+                sidebar.Controls.Add(button, 0, row);
+                _tabButtons.Add(button);
+                row++;
+            }
+
+            sidebar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            Panel spacer = new Panel();
+            spacer.Dock = DockStyle.Fill;
+            spacer.BackColor = Color.Transparent;
+            spacer.Margin = new Padding(0);
+            sidebar.Controls.Add(spacer, 0, row);
+            row++;
+
+            sidebar.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            sidebar.Controls.Add(BuildAdminInfoCard(), 0, row);
+
+            return sidebar;
+        }
+
+        private Control BuildAdminInfoCard()
+        {
+            ModernCard card = new ModernCard();
+            card.Dock = DockStyle.Top;
+            card.AutoSize = true;
+            card.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            card.Radius = 12;
+            card.Padding = new Padding(14);
+            card.Margin = new Padding(0, 12, 0, 0);
+
+            TableLayoutPanel layout = new TableLayoutPanel();
+            layout.Dock = DockStyle.Top;
+            layout.AutoSize = true;
+            layout.ColumnCount = 2;
+            layout.RowCount = 1;
+            layout.BackColor = Color.Transparent;
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 38));
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            card.Controls.Add(layout);
+
+            IconDisc icon = new IconDisc();
+            icon.Kind = AppIconKind.Shield;
+            icon.Style = IconDiscStyle.Soft;
+            icon.BackColor = Theme.Card;
+            icon.Size = new Size(30, 30);
+            icon.Margin = new Padding(0, 1, 8, 0);
+            layout.Controls.Add(icon, 0, 0);
+
+            TableLayoutPanel text = new TableLayoutPanel();
+            text.Dock = DockStyle.Fill;
+            text.AutoSize = true;
+            text.ColumnCount = 1;
+            text.RowCount = 2;
+            text.BackColor = Color.Transparent;
+            text.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            text.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            text.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.Controls.Add(text, 1, 0);
+
+            Label title = new Label();
+            title.Text = "Acesso administrativo";
+            title.Font = Theme.SmallBold;
+            title.ForeColor = Theme.Text;
+            title.AutoSize = true;
+            title.BackColor = Color.Transparent;
+            title.Margin = new Padding(0, 0, 0, 2);
+            text.Controls.Add(title, 0, 0);
+
+            Label description = new Label();
+            description.Text = "As alterações são gravadas pelo serviço e exigem elevação do Windows.";
+            description.Font = Theme.Tiny;
+            description.ForeColor = Theme.Muted;
+            description.AutoSize = false;
+            description.Dock = DockStyle.Top;
+            description.Height = 46;
+            description.BackColor = Color.Transparent;
+            description.Margin = new Padding(0);
+            text.Controls.Add(description, 0, 1);
+
+            return card;
+        }
+
+        private Control BuildFooter()
         {
             Panel footer = new Panel();
             footer.Dock = DockStyle.Fill;
-            footer.BackColor = Theme.SoftGray;
-            footer.Padding = new Padding(16, 10, 16, 10);
+            footer.BackColor = Theme.Card;
+            footer.Padding = new Padding(20, 12, 20, 12);
+            footer.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                using (Pen pen = new Pen(Theme.Border, 1))
+                {
+                    e.Graphics.DrawLine(pen, 0, 0, footer.Width, 0);
+                }
+            };
 
             TableLayoutPanel layout = new TableLayoutPanel();
             layout.Dock = DockStyle.Fill;
             layout.ColumnCount = 2;
             layout.RowCount = 1;
+            layout.BackColor = Color.Transparent;
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             footer.Controls.Add(layout);
 
+            TableLayoutPanel info = new TableLayoutPanel();
+            info.Dock = DockStyle.Fill;
+            info.ColumnCount = 1;
+            info.RowCount = 2;
+            info.BackColor = Color.Transparent;
+            info.Margin = new Padding(0);
+            info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            info.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            layout.Controls.Add(info, 0, 0);
+
+            Label access = new Label();
+            access.Text = "Configuração administrativa  •  as alterações são aplicadas pelo serviço";
+            access.Font = Theme.Small;
+            access.ForeColor = Theme.Text;
+            access.AutoSize = true;
+            access.BackColor = Color.Transparent;
+            access.Margin = new Padding(0, 5, 0, 1);
+            info.Controls.Add(access, 0, 0);
+
             Label path = new Label();
             path.Text = "Config: " + AppConfig.ConfigPath;
-            path.Dock = DockStyle.Fill;
-            path.AutoSize = false;
-            path.AutoEllipsis = true;
-            path.TextAlign = ContentAlignment.MiddleLeft;
+            path.Font = Theme.Tiny;
             path.ForeColor = Theme.Muted;
-            path.Font = Theme.Small;
-            path.Margin = new Padding(0, 0, 12, 0);
-            layout.Controls.Add(path, 0, 0);
+            path.AutoSize = false;
+            path.Dock = DockStyle.Top;
+            path.Height = 17;
+            path.AutoEllipsis = true;
+            path.BackColor = Color.Transparent;
+            path.Margin = new Padding(0);
+            info.Controls.Add(path, 0, 1);
 
             FlowLayoutPanel buttons = new FlowLayoutPanel();
             buttons.Dock = DockStyle.Fill;
             buttons.FlowDirection = FlowDirection.RightToLeft;
             buttons.WrapContents = false;
             buttons.AutoSize = true;
+            buttons.BackColor = Color.Transparent;
             buttons.Margin = new Padding(0);
             layout.Controls.Add(buttons, 1, 0);
 
-            Button save = MakeButton("Salvar", Theme.Accent, Color.White, 90);
+            ModernButton save = CreateButton("Salvar", ModernButtonKind.Primary, 112, AppIconKind.Check);
+            save.Margin = new Padding(10, 0, 0, 0);
             save.Click += delegate { SaveConfig(); };
             buttons.Controls.Add(save);
 
-            Button cancel = MakeButton("Cancelar", Theme.SoftGray, Theme.Text, 90);
+            ModernButton cancel = CreateButton("Cancelar", ModernButtonKind.Secondary, 104, null);
+            cancel.Margin = new Padding(8, 2, 0, 0);
             cancel.Click += delegate { Close(); };
             buttons.Controls.Add(cancel);
 
-            Button capture = MakeButton("Capturar rede atual", Theme.SoftGray, Theme.Text, 142);
-            capture.Click += delegate { CaptureSelectedProfile(); };
-            buttons.Controls.Add(capture);
-
-            Button firefox = MakeButton("Preparar Firefox", Theme.SoftGray, Theme.Text, 126);
+            ModernButton firefox = CreateButton("Preparar Firefox", ModernButtonKind.Ghost, 142, null);
+            firefox.Margin = new Padding(6, 2, 0, 0);
             firefox.Click += delegate
             {
                 try
@@ -217,40 +351,69 @@ namespace AlternadorRedePMTP.UI
                     string result = FirefoxPolicy.Configure();
                     MessageBox.Show(result, "Firefox", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 }
-                catch (Exception exception)
+                catch (Exception)
                 {
-                    MessageBox.Show("Falha ao configurar o Firefox:\r\n" + exception.Message,
+                    MessageBox.Show("Não foi possível preparar o Firefox.",
                         "Firefox", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 }
             };
             buttons.Controls.Add(firefox);
 
+            ModernButton capture = CreateButton("Capturar rede atual", ModernButtonKind.Ghost, 166, AppIconKind.Refresh);
+            capture.Margin = new Padding(6, 2, 0, 0);
+            capture.Click += delegate { CaptureSelectedProfile(); };
+            buttons.Controls.Add(capture);
+
             return footer;
         }
 
-        private void CaptureSelectedProfile()
+        private static ModernButton CreateButton(
+            string text,
+            ModernButtonKind kind,
+            int width,
+            AppIconKind? icon)
         {
-            if (_tabs.SelectedIndex < 0 || _tabs.SelectedIndex >= _editors.Count)
+            ModernButton button = new ModernButton();
+            button.Text = text;
+            button.Kind = kind;
+            button.Icon = icon;
+            button.Width = width;
+            button.Height = 38;
+            button.SurfaceColor = Theme.Card;
+            return button;
+        }
+
+        private void SelectTab(int index)
+        {
+            if (index < 0 || index >= _editors.Count)
             {
                 return;
             }
 
-            _editors[_tabs.SelectedIndex].CaptureFromCurrentNetwork();
+            _selectedIndex = index;
+            for (int i = 0; i < _editors.Count; i++)
+            {
+                bool selected = i == index;
+                _editors[i].Visible = selected;
+                if (selected)
+                {
+                    _editors[i].BringToFront();
+                }
+                if (i < _tabButtons.Count)
+                {
+                    _tabButtons[i].Selected = selected;
+                }
+            }
         }
 
-        private static Button MakeButton(string text, Color backColor, Color foreColor, int width)
+        private void CaptureSelectedProfile()
         {
-            Button button = new Button();
-            button.Text = text;
-            button.Width = width;
-            button.Height = 34;
-            button.FlatStyle = FlatStyle.Flat;
-            button.FlatAppearance.BorderSize = 0;
-            button.BackColor = backColor;
-            button.ForeColor = foreColor;
-            button.Font = Theme.BodyBold;
-            button.Margin = new Padding(6, 2, 0, 2);
-            return button;
+            if (_selectedIndex < 0 || _selectedIndex >= _editors.Count)
+            {
+                return;
+            }
+
+            _editors[_selectedIndex].CaptureFromCurrentNetwork();
         }
 
         private void SaveConfig()
@@ -267,7 +430,7 @@ namespace AlternadorRedePMTP.UI
                 {
                     MessageBox.Show(
                         "Corrija os pontos abaixo antes de salvar:\r\n\r\n" + string.Join("\r\n", errors.ToArray()),
-                        "Configuracao incompleta",
+                        "Configuração incompleta",
                         MessageBoxButtons.OK,
                         MessageBoxIcon.Warning);
                     return;
@@ -277,20 +440,58 @@ namespace AlternadorRedePMTP.UI
                 _config.Save();
 
                 MessageBox.Show(
-                    "Configuracao salva.\r\n\r\nO servico ja pode aplicar os perfis. " +
-                    "Feche esta janela e clique em Atualizar na tela principal.",
-                    "Configuracao",
+                    "Configuração salva com sucesso.\r\n\r\n" +
+                    "Os perfis já podem ser aplicados na tela principal.",
+                    "Configuração",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
 
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (Exception exception)
+            catch (Exception)
             {
-                MessageBox.Show("Falha ao salvar a configuracao:\r\n" + exception.Message,
-                    "Configuracao", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Não foi possível salvar a configuração. Verifique as permissões e tente novamente.",
+                    "Configuração", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        private static string BuildTabCaption(NetworkProfile profile)
+        {
+            string caption = profile.IsDhcp ? "DHCP automático" : "IP fixo";
+            if (profile.ProxyEnabled)
+            {
+                caption += "  •  proxy";
+            }
+            return caption;
+        }
+
+        private static AppIconKind GetProfileIcon(NetworkProfile profile)
+        {
+            string id = (profile.Id ?? "").ToLowerInvariant();
+            string name = (profile.Name ?? "").ToLowerInvariant();
+
+            if (id.Contains("casa") || name.Contains("casa") || name.Contains("resid"))
+            {
+                return AppIconKind.Home;
+            }
+
+            if (id.Contains("prefeitura") || name.Contains("prefeitura") || name.Contains("corpor"))
+            {
+                return AppIconKind.Building;
+            }
+
+            return AppIconKind.Network;
+        }
+
+        private static string CurrentVersionText()
+        {
+            Version version = UpdateChecker.GetCurrentVersion();
+            if (version.Build >= 0)
+            {
+                return "v" + version.Major + "." + version.Minor + "." + version.Build;
+            }
+            return "v" + version;
         }
     }
 }

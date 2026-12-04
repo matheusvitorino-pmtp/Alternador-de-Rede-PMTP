@@ -1,5 +1,30 @@
 # Changelog — Alternador de Rede PMTP
 
+## 1.1.0 — 04/12/2026
+
+### Interface
+
+- Redesign visual completo inspirado no Fluent Design e no Windows 11.
+- Cabeçalho institucional mais compacto, com brasão, DTI, versão e identificação de uso interno.
+- Painel de status da conexão com perfil, IP, gateway, DNS, DHCP, proxy e estado do serviço.
+- Indicadores visuais para operacional, configuração incompleta, serviço indisponível e processamento.
+- Cartões de perfil redesenhados, com ícone, descrição, informações principais de rede e destaque de seleção.
+- Rodapé reorganizado com ações secundárias discretas e botão **Aplicar perfil** em destaque.
+- Tela de configuração administrativa com navegação lateral entre os perfis Prefeitura e Casa.
+- Editor de perfil dividido em seções de identificação, IPv4, DNS e proxy.
+- Campos manuais continuam desabilitados automaticamente no modo DHCP.
+- Janela de autenticação do proxy redesenhada e integrada à identidade visual.
+- Carregamento do status e dos perfis em segundo plano, sem bloquear a janela.
+- Componentes visuais reutilizáveis: ModernCard, ModernButton, StatusBadge, SectionPanel, ModernTextBox, ModernComboBox, IconDisc e BusyIndicator.
+
+### Preservado
+
+- Arquitetura do serviço Windows e protocolo Named Pipe.
+- Formato do `config.json` e identificadores dos perfis.
+- Lógica de aplicação de IP, DNS, gateway e proxy.
+- Mecanismo de atualização, login de proxy e verificação SHA-256.
+- Elevação administrativa da configuração e permissões existentes.
+
 ## 1.0.3 — 04/12/2026
 
 ### Corrigido
@@ -26,53 +51,12 @@
 
 ## 1.0.1 — 04/12/2026
 
-### Adicionado
-
-- Botão **Atualizações** no aplicativo:
-  - consulta o manifesto `version.json` no GitHub;
-  - compara a versão instalada;
-  - baixa o MSI, confere o SHA-256 e inicia a instalação.
-- Ícone do brasão aplicado também na janela e no executável, não apenas no cabeçalho.
-
 ### Corrigido
 
-- Perfil **Casa** agora aplica DHCP em **todos os adaptadores físicos** (Ethernet e Wi-Fi), não apenas em um. Isso corrige o caso de notebook com cabo e Wi-Fi em que o Ethernet permanecia com IP fixo.
-- `ipconfig /release` e `/renew` recebem mais tempo para concluir a renovação DHCP.
-- Melhor identificação de adaptadores sem IPv4 durante a troca para DHCP.
+- Perfil Casa passa a aplicar DHCP em todos os adaptadores físicos.
+- Ícone do brasão na janela principal e na configuração.
+- Pacote MSI com fornecedor institucional.
 
 ## 1.0.0 — 04/12/2026
 
-Primeira versão interna.
-
-### Adicionado
-
-- Aplicativo WinForms com dois perfis: Prefeitura e Casa.
-- Identidade visual da Prefeitura de Três Pontas:
-  - verde institucional escuro;
-  - brasão no cabeçalho;
-  - ícone do executável com o brasão.
-- Serviço Windows `AlternadorRedePMTP` para aplicar IP/DNS/WinHTTP sem UAC.
-- Aplicação de IPv4 fixo e DHCP.
-- Aplicação de DNS e sufixo.
-- Proxy WinINet por usuário (Edge/Chrome/IE).
-- Proxy WinHTTP por máquina.
-- Bypass de proxy.
-- Snapshot e rollback em caso de falha.
-- Estado do último perfil e logs.
-- Editor de configuração com captura da rede atual.
-- Botão para preparar o Firefox (`policies.json`).
-- Instalador MSI (WiX 3.14), com serviço, ACL, configuração persistente e atalhos.
-- Instalador e desinstalador PowerShell (alternativa).
-- Script de build com `csc.exe` e geração de ZIP.
-- Script de build do MSI.
-- Diagnóstico por linha de comando (`--diagnose`) e modo console (`--console`).
-- Documentação: plano, arquitetura, manual do administrador, manual do usuário e testes.
-
-### Limitações conhecidas
-
-- Sem assinatura digital da configuração.
-- Sem senha de proxy armazenada.
-- Um adaptador por perfil.
-- Sem roaming entre sub-redes corporativas.
-- Sem atualização automática.
-- Firefox depende de política ou configuração manual.
+- Primeira versão do Alternador de Rede PMTP.
