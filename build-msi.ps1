@@ -97,7 +97,7 @@ $hashLine | Set-Content $hashFile -Encoding ASCII
 
 $manifest = [ordered]@{
     Version = $productVersion
-    Url = 'https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/dist/AlternadorRedePMTP-' + $productVersion + '.msi'
+    Url = 'https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/dist/AlternadorRedePMTP-' + $productVersion + '.msi?v=' + $hash.Hash.ToLowerInvariant()
     Sha256 = $hash.Hash.ToLowerInvariant()
     Notes = 'Correcoes e melhorias do Alternador de Rede PMTP.'
 }

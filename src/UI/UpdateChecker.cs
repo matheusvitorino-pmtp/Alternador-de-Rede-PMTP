@@ -28,7 +28,9 @@ namespace AlternadorRedePMTP.UI
 
         public static UpdateInfo GetLatest()
         {
-            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(ManifestUrl);
+            // Evita cache do CDN do GitHub logo apos uma publicacao.
+            string requestUrl = ManifestUrl + "?t=" + DateTime.UtcNow.Ticks.ToString();
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(requestUrl);
             request.UserAgent = "AlternadorRedePMTP/" + GetCurrentVersion();
             request.Timeout = 15000;
             request.ReadWriteTimeout = 15000;
