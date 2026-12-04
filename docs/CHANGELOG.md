@@ -1,5 +1,12 @@
 # Changelog — Alternador de Rede PMTP
 
+## 1.0.3 — 04/12/2026
+
+### Corrigido
+
+- Verificação de atualização no GitHub com **TLS 1.2**, corrigindo o erro “Não foi possível criar um canal seguro para SSL/TLS”.
+- Compatibilidade com o .NET Framework 4.0 no parâmetro de segurança de transporte.
+
 ## 1.0.2 — 04/12/2026
 
 ### Adicionado

@@ -2,7 +2,7 @@
 
 Data da validação inicial: 04/12/2026.
 
-Versão 1.0.2: versão/atualizar no rodapé, login de proxy sob demanda e correção de DHCP em múltiplos adaptadores. A validação da troca DHCP na máquina `192.168.9.47` deve ser feita em campo, com a versão 1.0.2 instalada. As versões 1.0.0 e 1.0.1 não contêm todas as correções.
+Versão 1.0.3: versão/atualizar no rodapé, login de proxy sob demanda, TLS 1.2 para o GitHub e correção de DHCP em múltiplos adaptadores. A validação da troca DHCP na máquina `192.168.9.47` deve ser feita em campo, com a versão 1.0.3 instalada. As versões anteriores não contêm todas as correções.
 
 ## 1. Ambiente usado
 

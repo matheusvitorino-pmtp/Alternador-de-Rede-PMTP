@@ -32,6 +32,20 @@ namespace AlternadorRedePMTP.UI
 
     public static class UpdateChecker
     {
+        static UpdateChecker()
+        {
+            try
+            {
+                // O GitHub exige TLS 1.2. O .NET Framework 4.0, por padrao,
+                // ainda pode tentar TLS 1.0/1.1 e falhar com "canal seguro".
+                ServicePointManager.SecurityProtocol =
+                    (SecurityProtocolType)(3072 | 768 | 192); // TLS 1.2 | TLS 1.1 | TLS 1.0
+            }
+            catch
+            {
+            }
+        }
+
         public const string ManifestUrl =
             "https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/version.json";
 
