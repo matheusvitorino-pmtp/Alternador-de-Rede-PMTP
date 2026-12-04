@@ -13,7 +13,10 @@
              Compressed="yes"
              InstallScope="perMachine"
              Platform="x86"
-             InstallPrivileges="elevated" />
+             InstallPrivileges="elevated"
+             Manufacturer="Prefeitura Municipal de Três Pontas"
+             Description="Alternador de Rede PMTP - Prefeitura Municipal de Três Pontas"
+             Comments="Fornecedor: Prefeitura Municipal de Três Pontas" />
 
     <MajorUpgrade DowngradeErrorMessage="Uma versão mais nova do Alternador de Rede PMTP já está instalada." />
     <MediaTemplate EmbedCab="yes" />
@@ -21,6 +24,8 @@
     <Icon Id="AppIcon" SourceFile="$(var.SourceDir)\brasao.ico" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
     <Property Id="ARPHELPLINK" Value="https://github.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP" />
+    <Property Id="ARPCOMMENTS" Value="Fornecedor: Prefeitura Municipal de Três Pontas" />
+    <Property Id="ARPCONTACT" Value="Prefeitura Municipal de Três Pontas - DTI" />
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
 
     <UIRef Id="WixUI_InstallDir" />

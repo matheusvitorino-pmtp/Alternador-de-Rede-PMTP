@@ -571,7 +571,9 @@ namespace AlternadorRedePMTP.UI
         private void ShowDiagnostic()
         {
             string text =
-                "Alternador de Rede PMTP\r\n\r\n" +
+                "Alternador de Rede PMTP\r\n" +
+                "Fornecedor: Prefeitura Municipal de Três Pontas\r\n" +
+                "Divisão de Tecnologia da Informação (DTI)\r\n\r\n" +
                 "Servico: " + (_serviceOk ? "OK" : "indisponivel") + "\r\n" +
                 (_status == null ? "" :
                     "Perfil: " + Safe(_status.CurrentProfileName) + "\r\n" +

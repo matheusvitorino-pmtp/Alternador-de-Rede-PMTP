@@ -9,6 +9,8 @@ A TI configura os perfis. O usuário abre o atalho, escolhe o cartão e clica em
 
 ![Tela principal](docs/img/tela-principal.png)
 
+**Fornecedor:** Prefeitura Municipal de Três Pontas — DTI.
+
 ## Identidade visual
 
 - Verde institucional escuro no cabeçalho e nos botões.
