@@ -17,6 +17,7 @@ namespace AlternadorRedePMTP.Service
         protected override void OnStart(string[] args)
         {
             Logger.Info("Servico iniciado.");
+            ShortcutHelper.EnsureCommonShortcuts();
             _pipeServer = new PipeServer();
             _pipeServer.Start();
         }

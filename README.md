@@ -26,7 +26,9 @@ A TI configura os perfis. O usuário abre o atalho, escolhe o cartão e clica em
 
 ## Download
 
-O pacote pronto está em [`dist/AlternadorRedePMTP-1.0.0.zip`](dist/AlternadorRedePMTP-1.0.0.zip). O hash SHA-256 está em [`dist/SHA256.txt`](dist/SHA256.txt).
+- **MSI (recomendado):** [`dist/AlternadorRedePMTP-1.0.0.msi`](dist/AlternadorRedePMTP-1.0.0.msi)
+- **Pacote ZIP (script):** [`dist/AlternadorRedePMTP-1.0.0.zip`](dist/AlternadorRedePMTP-1.0.0.zip)
+- Hashes: [`dist/SHA256-MSI.txt`](dist/SHA256-MSI.txt) e [`dist/SHA256.txt`](dist/SHA256.txt)
 
 ## Requisitos
 
@@ -38,6 +40,7 @@ O pacote pronto está em [`dist/AlternadorRedePMTP-1.0.0.zip`](dist/AlternadorRe
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Clean
+powershell -ExecutionPolicy Bypass -File .\build-msi.ps1 -Clean
 ```
 
 Saída:
@@ -46,11 +49,30 @@ Saída:
 bin\AlternadorRedePMTP.exe
 bin\AlternadorRedePMTP.Service.exe
 AlternadorRedePMTP.zip
+dist\AlternadorRedePMTP-1.0.0.msi
 ```
 
-O build usa o `csc.exe` do .NET Framework instalado no Windows. Não precisa de Visual Studio.
+O build usa o `csc.exe` do .NET Framework instalado no Windows. O MSI usa o WiX Toolset 3.14; o `build-msi.ps1` baixa as binários em `tools\wix314` se ainda não existirem.
 
 ## Instalar
+
+### Opção A — MSI (recomendada)
+
+Dê duplo clique em:
+
+```text
+dist\AlternadorRedePMTP-1.0.0.msi
+```
+
+Ou, em silêncio:
+
+```powershell
+msiexec /i .\dist\AlternadorRedePMTP-1.0.0.msi /qn
+```
+
+O MSI é por máquina, instala em `C:\Program Files (x86)\AlternadorRedePMTP`, registra o serviço, cria a configuração em `C:\ProgramData\AlternadorRedePMTP` e cria atalhos no menu Iniciar e na área de trabalho pública. A configuração existente não é sobrescrita em upgrades, e permanece após a desinstalação.
+
+### Opção B — Script PowerShell
 
 1. Copie a pasta `bin` ou o ZIP para o computador.
 2. Abra o PowerShell **como administrador**.
@@ -60,7 +82,7 @@ O build usa o `csc.exe` do .NET Framework instalado no Windows. Não precisa de 
 powershell -ExecutionPolicy Bypass -File .\Instalar.ps1
 ```
 
-O instalador copia os arquivos para `C:\Program Files\AlternadorRedePMTP`, cria a configuração, ajusta as permissões, registra o serviço e cria os atalhos.
+O script copia os arquivos para `C:\Program Files\AlternadorRedePMTP`, cria a configuração, ajusta as permissões, registra o serviço e cria os atalhos.
 
 Verifique:
 
@@ -114,6 +136,18 @@ Modo console do serviço:
 ```
 
 ## Desinstalar
+
+### MSI
+
+Use **Aplicativos e recursos** do Windows ou:
+
+```powershell
+msiexec /x .\dist\AlternadorRedePMTP-1.0.0.msi /qn
+```
+
+A configuração e os logs são mantidos. Para remover tudo, apague manualmente `C:\ProgramData\AlternadorRedePMTP`.
+
+### Script PowerShell
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Desinstalar.ps1

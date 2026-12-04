@@ -17,6 +17,7 @@ Na pasta do projeto, abra o PowerShell e execute:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Clean
+powershell -ExecutionPolicy Bypass -File .\build-msi.ps1 -Clean
 ```
 
 Saída:
@@ -25,11 +26,37 @@ Saída:
 bin\AlternadorRedePMTP.exe
 bin\AlternadorRedePMTP.Service.exe
 AlternadorRedePMTP.zip
+dist\AlternadorRedePMTP-1.0.0.msi
 ```
 
-O build usa o `csc.exe` do .NET Framework já instalado. Não é necessário Visual Studio.
+O build usa o `csc.exe` do .NET Framework já instalado. O MSI usa o WiX Toolset 3.14; o script baixa as binários em `tools\wix314` se necessário. Não é necessário Visual Studio.
 
 ## 3. Instalar
+
+### Opção A — MSI (recomendada)
+
+Dê duplo clique em `dist\AlternadorRedePMTP-1.0.0.msi` ou execute:
+
+```powershell
+msiexec /i .\dist\AlternadorRedePMTP-1.0.0.msi
+```
+
+O MSI:
+
+- instala em `C:\Program Files (x86)\AlternadorRedePMTP`;
+- cria `C:\ProgramData\AlternadorRedePMTP\config.json` se ainda não existir;
+- registra o serviço `AlternadorRedePMTP` como automático;
+- inicia o serviço;
+- cria atalhos no menu Iniciar e na área de trabalho pública;
+- preserva a configuração em upgrades e na desinstalação.
+
+Para instalar em silêncio:
+
+```powershell
+msiexec /i .\dist\AlternadorRedePMTP-1.0.0.msi /qn
+```
+
+### Opção B — Script PowerShell
 
 1. Copie a pasta `bin` ou o ZIP para o computador.
 2. Abra o **PowerShell como administrador**.
@@ -39,7 +66,7 @@ O build usa o `csc.exe` do .NET Framework já instalado. Não é necessário Vis
 powershell -ExecutionPolicy Bypass -File .\Instalar.ps1
 ```
 
-O instalador:
+O script:
 
 - copia os arquivos para `C:\Program Files\AlternadorRedePMTP`;
 - cria `C:\ProgramData\AlternadorRedePMTP\config.json`;
@@ -147,6 +174,18 @@ Copie:
 A configuração não contém senhas.
 
 ## 8. Desinstalar
+
+### MSI
+
+Use **Aplicativos e recursos** ou:
+
+```powershell
+msiexec /x .\dist\AlternadorRedePMTP-1.0.0.msi /qn
+```
+
+A configuração e os logs são mantidos. Para remover tudo, apague `C:\ProgramData\AlternadorRedePMTP`.
+
+### Script PowerShell
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Desinstalar.ps1

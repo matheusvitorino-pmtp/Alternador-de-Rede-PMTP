@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi"
+     xmlns:util="http://schemas.microsoft.com/wix/UtilExtension">
+
+  <Product Id="*"
+           Name="Alternador de Rede PMTP"
+           Language="1046"
+           Version="$(var.ProductVersion4)"
+           Manufacturer="Prefeitura Municipal de Três Pontas"
+           UpgradeCode="{17F06F91-F3F7-41AD-B243-862FC3CA8130}">
+
+    <Package InstallerVersion="500"
+             Compressed="yes"
+             InstallScope="perMachine"
+             Platform="x86"
+             InstallPrivileges="elevated" />
+
+    <MajorUpgrade DowngradeErrorMessage="Uma versão mais nova do Alternador de Rede PMTP já está instalada." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon" SourceFile="$(var.SourceDir)\brasao.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP" />
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+
+    <UIRef Id="WixUI_InstallDir" />
+
+    <Directory Id="TARGETDIR" Name="SourceDir">
+      <Directory Id="SystemFolder" />
+      <Directory Id="ProgramFilesFolder">
+        <Directory Id="INSTALLFOLDER" Name="AlternadorRedePMTP" />
+      </Directory>
+
+      <Directory Id="CommonAppDataFolder">
+        <Directory Id="DATADIR" Name="AlternadorRedePMTP">
+          <Directory Id="LOGDIR" Name="logs" />
+        </Directory>
+      </Directory>
+
+
+
+    </Directory>
+
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="ServiceComponent" Guid="{E49D0210-9A35-4999-BD93-515785C458CC}">
+        <File Id="ServiceExe"
+              Source="$(var.SourceDir)\AlternadorRedePMTP.Service.exe"
+              KeyPath="yes" />
+        <File Id="AppExe"
+              Source="$(var.SourceDir)\AlternadorRedePMTP.exe" />
+        <File Id="ReadmeFile"
+              Source="$(var.SourceDir)\README.md" />
+        <File Id="IconFile"
+              Source="$(var.SourceDir)\brasao.ico" />
+
+        <ServiceInstall Id="ServiceInstaller"
+                        Type="ownProcess"
+                        Name="AlternadorRedePMTP"
+                        DisplayName="Alternador de Rede PMTP"
+                        Description="Aplica os perfis de rede e proxy da Prefeitura."
+                        Start="auto"
+                        Account="LocalSystem"
+                        ErrorControl="normal" />
+
+        <ServiceControl Id="ServiceControl"
+                        Name="AlternadorRedePMTP"
+                        Start="install"
+                        Stop="both"
+                        Remove="uninstall"
+                        Wait="yes" />
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="DATADIR">
+      <Component Id="DataFolderComponent" Guid="{419D28FB-C380-44B1-AD46-6097687688F1}">
+        <CreateFolder Directory="DATADIR">
+          <util:PermissionEx User="Users" Read="yes" Synchronize="yes" />
+          <util:PermissionEx User="Administrators" GenericAll="yes" />
+          <util:PermissionEx User="SYSTEM" GenericAll="yes" />
+        </CreateFolder>
+      </Component>
+
+      <Component Id="ConfigComponent"
+                 Guid="{A4EE9AE2-25EA-4C6E-86AF-C08DF13768FA}"
+                 NeverOverwrite="yes"
+                 Permanent="yes">
+        <File Id="ConfigFile"
+              Source="$(var.SourceDir)\config.exemplo.json"
+              Name="config.json"
+              KeyPath="yes">
+          <util:PermissionEx User="Users" Read="yes" Synchronize="yes" />
+          <util:PermissionEx User="Administrators" GenericAll="yes" />
+          <util:PermissionEx User="SYSTEM" GenericAll="yes" />
+        </File>
+      </Component>
+    </DirectoryRef>
+
+    <DirectoryRef Id="LOGDIR">
+      <Component Id="LogsFolderComponent" Guid="{C5BCD0D1-83C7-4976-8EC5-0307E763BC11}">
+        <CreateFolder Directory="LOGDIR">
+          <util:PermissionEx User="Users" Read="yes" Synchronize="yes" />
+          <util:PermissionEx User="Administrators" GenericAll="yes" />
+          <util:PermissionEx User="SYSTEM" GenericAll="yes" />
+        </CreateFolder>
+      </Component>
+    </DirectoryRef>
+
+    <CustomAction Id="RemovePmtpShortcuts"
+                  Directory="SystemFolder"
+                  ExeCommand="cmd.exe /c rmdir /s /q &quot;[CommonAppDataFolder]Microsoft\Windows\Start Menu\Programs\Alternador de Rede PMTP&quot; &amp; del /q &quot;[WindowsVolume]Users\Public\Desktop\Alternador de Rede PMTP.lnk&quot;"
+                  Execute="deferred"
+                  Return="ignore"
+                  Impersonate="no" />
+
+    <Property Id="NETFRAMEWORK40">
+      <RegistrySearch Id="NetFx40Search"
+                      Root="HKLM"
+                      Key="SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full"
+                      Name="Install"
+                      Type="raw" />
+    </Property>
+
+    <Condition Message="O .NET Framework 4.0 ou superior é necessário para instalar o Alternador de Rede PMTP.">
+      <![CDATA[Installed OR NETFRAMEWORK40]]>
+    </Condition>
+
+    <Feature Id="ProductFeature" Title="Alternador de Rede PMTP" Level="1">
+      <ComponentRef Id="ServiceComponent" />
+      <ComponentRef Id="DataFolderComponent" />
+      <ComponentRef Id="LogsFolderComponent" />
+      <ComponentRef Id="ConfigComponent" />
+    </Feature>
+
+    <InstallExecuteSequence>
+      <Custom Action="RemovePmtpShortcuts" After="InstallInitialize">REMOVE="ALL" AND NOT UPGRADINGPRODUCTCODE</Custom>
+    </InstallExecuteSequence>
+  </Product>
+</Wix>

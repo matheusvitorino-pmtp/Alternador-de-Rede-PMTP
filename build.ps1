@@ -35,6 +35,7 @@ $serviceFiles = @(
     (Join-Path $src 'Service\NetworkApplier.cs'),
     (Join-Path $src 'Service\StateStore.cs'),
     (Join-Path $src 'Service\StatusProvider.cs'),
+    (Join-Path $src 'Service\ShortcutHelper.cs'),
     (Join-Path $src 'Service\PipeServer.cs'),
     (Join-Path $src 'Service\ServiceHost.cs'),
     (Join-Path $src 'Service\Program.cs'),
@@ -114,6 +115,7 @@ Invoke-Csc -Target 'winexe' -OutFile (Join-Path $bin 'AlternadorRedePMTP.exe') `
     -Icon $icon
 
 Copy-Item (Join-Path $root 'config.exemplo.json') $bin -Force
+Copy-Item (Join-Path $root 'src\UI\assets\brasao.ico') $bin -Force
 Copy-Item (Join-Path $root 'Instalar.ps1') $bin -Force
 Copy-Item (Join-Path $root 'Desinstalar.ps1') $bin -Force
 Copy-Item (Join-Path $root 'README.md') $bin -Force

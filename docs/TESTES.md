@@ -30,6 +30,14 @@ Data da validação inicial: 04/12/2026.
 | Reaplicação do perfil Prefeitura após Casa | OK |
 | Interface principal com brasão e verde institucional | OK |
 | Editor de configuração com brasão | OK |
+| Geração do MSI com WiX 3.14 | OK |
+| Instalação do MSI em `Program Files (x86)` | OK |
+| Serviço instalado/iniciado pelo MSI | OK |
+| ACL do `config.json` no MSI (Usuários somente leitura) | OK |
+| Atalhos públicos criados pelo serviço | OK |
+| Desinstalação do MSI | OK |
+| Remoção dos atalhos públicos na desinstalação | OK |
+| Configuração preservada na desinstalação | OK |
 | Restauração do proxy WinHTTP original após os testes | OK |
 
 ## 3. Evidências
@@ -114,4 +122,5 @@ Estes testes dependem da rede e do parque:
 
 - Durante os testes, a troca real de IP foi feita com o mesmo IP da máquina, para evitar perda de conectividade. O perfil Casa foi aplicado e revertido em seguida.
 - O `WinHTTP` da máquina de desenvolvimento foi restaurado ao valor original.
+- O MSI foi instalado e desinstalado em modo silencioso; o serviço foi criado/iniciado, os atalhos públicos foram criados e removidos, e o `config.json` permaneceu como esperado.
 - O teste de rede doméstica real é indispensável antes do rollout.

@@ -21,8 +21,10 @@ Primeira versão interna.
 - Estado do último perfil e logs.
 - Editor de configuração com captura da rede atual.
 - Botão para preparar o Firefox (`policies.json`).
-- Instalador e desinstalador PowerShell.
+- Instalador MSI (WiX 3.14), com serviço, ACL, configuração persistente e atalhos.
+- Instalador e desinstalador PowerShell (alternativa).
 - Script de build com `csc.exe` e geração de ZIP.
+- Script de build do MSI.
 - Diagnóstico por linha de comando (`--diagnose`) e modo console (`--console`).
 - Documentação: plano, arquitetura, manual do administrador, manual do usuário e testes.
 

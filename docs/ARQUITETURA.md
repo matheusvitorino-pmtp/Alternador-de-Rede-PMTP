@@ -75,6 +75,8 @@ AlternadorRedePMTP\
   Desinstalar.ps1                 remove serviço e arquivos
   config.exemplo.json             configuração inicial
   README.md
+  installer\Product.wxs           definição do MSI (WiX)
+  build-msi.ps1                   compila o MSI
   tools\make-icon.ps1             gera o .ico a partir do brasão
   src\Shared\
     AppConfig.cs                  modelo, validação, caminhos
@@ -241,27 +243,40 @@ O pipe tem ACL para usuários autenticados, SYSTEM e Administradores. O serviço
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Clean
+powershell -ExecutionPolicy Bypass -File .\build-msi.ps1 -Clean
 ```
 
-O script usa `csc.exe` do .NET Framework 4.0 e gera:
+O primeiro script usa `csc.exe` do .NET Framework 4.0 e gera:
 
 - `bin\AlternadorRedePMTP.exe`
 - `bin\AlternadorRedePMTP.Service.exe`
 - `AlternadorRedePMTP.zip`
 
+O segundo usa WiX Toolset 3.14 (baixado automaticamente para `tools\wix314`) e gera:
+
+- `dist\AlternadorRedePMTP-1.0.0.msi`
+
 ## 10. Instalação
+
+### MSI
+
+O MSI é a forma recomendada. Ele:
+
+- instala em `C:\Program Files (x86)\AlternadorRedePMTP`;
+- cria `C:\ProgramData\AlternadorRedePMTP`;
+- aplica ACL (SYSTEM/Administradores full, Usuários leitura no arquivo);
+- registra o serviço `AlternadorRedePMTP` como automático;
+- mantém a configuração em upgrades e na desinstalação.
+
+O serviço, ao iniciar, cria os atalhos no menu Iniciar público e na área de trabalho pública.
+
+### Script PowerShell
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\Instalar.ps1
 ```
 
-O instalador:
-
-- copia para `C:\Program Files\AlternadorRedePMTP`;
-- cria `C:\ProgramData\AlternadorRedePMTP`;
-- aplica ACL (SYSTEM/Administradores full, Usuários leitura);
-- registra o serviço `AlternadorRedePMTP` como automático;
-- cria atalhos.
+O script copia para `C:\Program Files\AlternadorRedePMTP`, cria a configuração, aplica ACL, registra o serviço e cria atalhos.
 
 ## 11. Limitações atuais
 
