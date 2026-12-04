@@ -1,0 +1,123 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace AlternadorRedePMTP.UI
+{
+    public class UpdateInfo
+    {
+        public string Version { get; set; }
+        public string Url { get; set; }
+        public string Sha256 { get; set; }
+        public string Notes { get; set; }
+    }
+
+    public static class UpdateChecker
+    {
+        public const string ManifestUrl =
+            "https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/version.json";
+
+        public static Version GetCurrentVersion()
+        {
+            return Assembly.GetExecutingAssembly().GetName().Version;
+        }
+
+        public static UpdateInfo GetLatest()
+        {
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(ManifestUrl);
+            request.UserAgent = "AlternadorRedePMTP/" + GetCurrentVersion();
+            request.Timeout = 15000;
+            request.ReadWriteTimeout = 15000;
+            request.Proxy = WebRequest.DefaultWebProxy;
+            if (request.Proxy != null)
+            {
+                request.Proxy.Credentials = CredentialCache.DefaultCredentials;
+            }
+
+            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            using (Stream stream = response.GetResponseStream())
+            using (StreamReader reader = new StreamReader(stream, Encoding.UTF8))
+            {
+                string json = reader.ReadToEnd();
+                UpdateInfo info = JsonHelper.Deserialize<UpdateInfo>(json);
+                if (info == null || string.IsNullOrEmpty(info.Version) || string.IsNullOrEmpty(info.Url))
+                {
+                    throw new InvalidOperationException("Manifesto de atualizacao invalido.");
+                }
+                return info;
+            }
+        }
+
+        public static string Download(UpdateInfo info)
+        {
+            string directory = Path.Combine(Path.GetTempPath(), "AlternadorRedePMTP");
+            Directory.CreateDirectory(directory);
+            string file = Path.Combine(directory, "AlternadorRedePMTP-" + info.Version + ".msi");
+
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(info.Url);
+            request.UserAgent = "AlternadorRedePMTP/" + GetCurrentVersion();
+            request.Timeout = 30000;
+            request.ReadWriteTimeout = 60000;
+            request.Proxy = WebRequest.DefaultWebProxy;
+            if (request.Proxy != null)
+            {
+                request.Proxy.Credentials = CredentialCache.DefaultCredentials;
+            }
+
+            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            using (Stream input = response.GetResponseStream())
+            using (FileStream output = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None))
+            {
+                byte[] buffer = new byte[81920];
+                int read;
+                while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+                {
+                    output.Write(buffer, 0, read);
+                }
+            }
+
+            if (!string.IsNullOrEmpty(info.Sha256))
+            {
+                string actual = ComputeSha256(file);
+                if (!string.Equals(actual, info.Sha256, StringComparison.OrdinalIgnoreCase))
+                {
+                    try { File.Delete(file); } catch { }
+                    throw new InvalidOperationException(
+                        "O arquivo baixado nao confere com o hash informado. Atualizacao cancelada.");
+                }
+            }
+
+            return file;
+        }
+
+        public static void LaunchInstaller(string msiPath)
+        {
+            string msiexec = Path.Combine(Environment.SystemDirectory, "msiexec.exe");
+            ProcessStartInfo startInfo = new ProcessStartInfo();
+            startInfo.FileName = msiexec;
+            startInfo.Arguments = "/i \"" + msiPath + "\" /passive /norestart";
+            startInfo.UseShellExecute = true;
+            startInfo.Verb = "runas";
+            Process.Start(startInfo);
+        }
+
+        private static string ComputeSha256(string file)
+        {
+            using (SHA256 sha = SHA256.Create())
+            using (FileStream stream = File.OpenRead(file))
+            {
+                byte[] hash = sha.ComputeHash(stream);
+                StringBuilder text = new StringBuilder();
+                foreach (byte value in hash)
+                {
+                    text.Append(value.ToString("x2"));
+                }
+                return text.ToString();
+            }
+        }
+    }
+}

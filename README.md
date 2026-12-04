@@ -28,8 +28,8 @@ A TI configura os perfis. O usuário abre o atalho, escolhe o cartão e clica em
 
 ## Download
 
-- **MSI (recomendado):** [`dist/AlternadorRedePMTP-1.0.0.msi`](dist/AlternadorRedePMTP-1.0.0.msi)
-- **Pacote ZIP (script):** [`dist/AlternadorRedePMTP-1.0.0.zip`](dist/AlternadorRedePMTP-1.0.0.zip)
+- **MSI (recomendado):** [`dist/AlternadorRedePMTP-1.0.1.msi`](dist/AlternadorRedePMTP-1.0.1.msi)
+- **Pacote ZIP (script):** [`dist/AlternadorRedePMTP-1.0.1.zip`](dist/AlternadorRedePMTP-1.0.1.zip)
 - Hashes: [`dist/SHA256-MSI.txt`](dist/SHA256-MSI.txt) e [`dist/SHA256.txt`](dist/SHA256.txt)
 
 ## Requisitos
@@ -51,7 +51,7 @@ Saída:
 bin\AlternadorRedePMTP.exe
 bin\AlternadorRedePMTP.Service.exe
 AlternadorRedePMTP.zip
-dist\AlternadorRedePMTP-1.0.0.msi
+dist\AlternadorRedePMTP-1.0.1.msi
 ```
 
 O build usa o `csc.exe` do .NET Framework instalado no Windows. O MSI usa o WiX Toolset 3.14; o `build-msi.ps1` baixa as binários em `tools\wix314` se ainda não existirem.
@@ -63,13 +63,13 @@ O build usa o `csc.exe` do .NET Framework instalado no Windows. O MSI usa o WiX 
 Dê duplo clique em:
 
 ```text
-dist\AlternadorRedePMTP-1.0.0.msi
+dist\AlternadorRedePMTP-1.0.1.msi
 ```
 
 Ou, em silêncio:
 
 ```powershell
-msiexec /i .\dist\AlternadorRedePMTP-1.0.0.msi /qn
+msiexec /i .\dist\AlternadorRedePMTP-1.0.1.msi /qn
 ```
 
 O MSI é por máquina, instala em `C:\Program Files (x86)\AlternadorRedePMTP`, registra o serviço, cria a configuração em `C:\ProgramData\AlternadorRedePMTP` e cria atalhos no menu Iniciar e na área de trabalho pública. A configuração existente não é sobrescrita em upgrades, e permanece após a desinstalação.
@@ -114,6 +114,17 @@ O botão **Preparar Firefox** grava uma política para o Firefox usar o proxy do
 
 O proxy do usuário (Edge/Chrome/IE) é aplicado pela interface. IP/DNS/WinHTTP são aplicados pelo serviço.
 
+## Atualizações
+
+O botão **Atualizações** consulta o arquivo `version.json` no GitHub. Se houver versão mais nova:
+
+1. mostra a versão e as notas;
+2. baixa o MSI;
+3. confere o SHA-256;
+4. inicia o instalador e fecha o aplicativo.
+
+A instalação do MSI pede elevação do Windows uma vez. Depois de concluir, abra o aplicativo novamente. A configuração é preservada.
+
 ## Serviço, configuração e logs
 
 ```powershell
@@ -144,7 +155,7 @@ Modo console do serviço:
 Use **Aplicativos e recursos** do Windows ou:
 
 ```powershell
-msiexec /x .\dist\AlternadorRedePMTP-1.0.0.msi /qn
+msiexec /x .\dist\AlternadorRedePMTP-1.0.1.msi /qn
 ```
 
 A configuração e os logs são mantidos. Para remover tudo, apague manualmente `C:\ProgramData\AlternadorRedePMTP`.

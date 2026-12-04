@@ -6,6 +6,7 @@ using System.Management;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Text;
 using System.Threading;
 
 namespace AlternadorRedePMTP.Service
@@ -22,72 +23,122 @@ namespace AlternadorRedePMTP.Service
         public static ApplyResult Apply(NetworkProfile profile, bool dryRun)
         {
             string error;
-            NetworkInterface nic = AdapterSelector.Select(profile, out error);
+            List<NetworkInterface> adapters = new List<NetworkInterface>();
 
-            if (nic == null)
+            if (profile.IsDhcp)
             {
-                return Fail(error);
+                adapters = AdapterSelector.SelectAllPhysical(profile, out error);
+            }
+            else
+            {
+                NetworkInterface nic = AdapterSelector.Select(profile, out error);
+                if (nic != null)
+                {
+                    adapters.Add(nic);
+                }
             }
 
-            int index = NetworkInfo.GetIPv4Index(nic);
-            if (index < 0)
+            if (adapters.Count == 0)
             {
-                return Fail("Nao foi possivel obter o indice IPv4 do adaptador " + nic.Name + ".");
+                return Fail(error ?? "Nenhum adaptador fisico encontrado.");
             }
 
             if (dryRun)
             {
+                StringBuilder simulation = new StringBuilder();
+                simulation.AppendLine("Modo: " + profile.ModeDisplay);
+                simulation.AppendLine("Proxy: " + (profile.ProxyEnabled ? profile.ProxyServer : "desligado"));
+                foreach (NetworkInterface adapter in adapters)
+                {
+                    simulation.AppendLine("Adaptador: " + adapter.Name + " (" + adapter.Description + ")");
+                }
+
                 return new ApplyResult
                 {
                     Ok = true,
                     Message = "Simulacao concluida.",
-                    Detail = "Adaptador: " + nic.Name + " (" + nic.Description + ")\r\n" +
-                             "Modo: " + profile.ModeDisplay + "\r\n" +
-                             "Proxy: " + (profile.ProxyEnabled ? profile.ProxyServer : "desligado")
+                    Detail = simulation.ToString().Trim()
                 };
             }
 
-            NetworkSnapshot snapshot = null;
+            List<NetworkSnapshot> snapshots = new List<NetworkSnapshot>();
 
             try
             {
-                using (ManagementObject configuration = FindConfiguration(index))
+                StringBuilder detail = new StringBuilder();
+                int appliedCount = 0;
+
+                foreach (NetworkInterface nic in adapters)
                 {
-                    if (configuration == null)
+                    int index = NetworkInfo.GetIPv4Index(nic);
+                    if (index < 0)
                     {
-                        return Fail("Configuracao WMI do adaptador nao encontrada.");
-                    }
-
-                    snapshot = NetworkSnapshot.Capture(index, configuration);
-
-                    if (profile.IsDhcp)
-                    {
-                        Check(Invoke(configuration, "EnableDHCP", null), "DHCP");
-                        TryInvoke(configuration, "SetDNSServerSearchOrder", new object[] { null });
-                        TryInvoke(configuration, "SetDNSDomain", new object[] { null });
-                        RunIpconfig("/release");
-                        RunIpconfig("/renew");
-                    }
-                    else
-                    {
-                        string[] dns = GetDnsArray(profile);
-
-                        Check(Invoke(configuration, "EnableStatic",
-                            new object[] { new string[] { profile.Ip }, new string[] { profile.Mask } }), "IP fixo");
-                        Check(Invoke(configuration, "SetGateways",
-                            new object[] { new string[] { profile.Gateway }, new ushort[] { 1 } }), "gateway");
-                        if (dns.Length == 0)
+                        if (profile.IsDhcp)
                         {
+                            Logger.Info("Adaptador sem IPv4 ignorado no perfil DHCP: " + nic.Name);
+                            continue;
+                        }
+
+                        throw new InvalidOperationException(
+                            "Nao foi possivel obter o indice IPv4 do adaptador " + nic.Name + ".");
+                    }
+
+                    using (ManagementObject configuration = FindConfiguration(index))
+                    {
+                        if (configuration == null)
+                        {
+                            throw new InvalidOperationException(
+                                "Configuracao WMI do adaptador " + nic.Name + " nao encontrada.");
+                        }
+
+                        snapshots.Add(NetworkSnapshot.Capture(index, configuration));
+
+                        if (profile.IsDhcp)
+                        {
+                            Check(Invoke(configuration, "EnableDHCP", null), "DHCP em " + nic.Name);
                             TryInvoke(configuration, "SetDNSServerSearchOrder", new object[] { null });
+                            TryInvoke(configuration, "SetDNSDomain", new object[] { null });
                         }
                         else
                         {
-                            Check(Invoke(configuration, "SetDNSServerSearchOrder",
-                                new object[] { dns }), "DNS");
+                            string[] dns = GetDnsArray(profile);
+
+                            Check(Invoke(configuration, "EnableStatic",
+                                new object[] { new string[] { profile.Ip }, new string[] { profile.Mask } }),
+                                "IP fixo em " + nic.Name);
+                            Check(Invoke(configuration, "SetGateways",
+                                new object[] { new string[] { profile.Gateway }, new ushort[] { 1 } }),
+                                "gateway em " + nic.Name);
+                            if (dns.Length == 0)
+                            {
+                                TryInvoke(configuration, "SetDNSServerSearchOrder", new object[] { null });
+                            }
+                            else
+                            {
+                                Check(Invoke(configuration, "SetDNSServerSearchOrder",
+                                    new object[] { dns }), "DNS em " + nic.Name);
+                            }
+                            TryInvoke(configuration, "SetDNSDomain",
+                                new object[] { string.IsNullOrEmpty(profile.DnsSuffix) ? null : profile.DnsSuffix });
                         }
-                        TryInvoke(configuration, "SetDNSDomain",
-                            new object[] { string.IsNullOrEmpty(profile.DnsSuffix) ? null : profile.DnsSuffix });
                     }
+
+                    detail.AppendLine("Adaptador: " + nic.Name + " (" + nic.Description + ")");
+                    appliedCount++;
+                }
+
+                if (appliedCount == 0)
+                {
+                    throw new InvalidOperationException("Nenhum adaptador pode ser configurado.");
+                }
+
+                if (profile.IsDhcp)
+                {
+                    // O release/renew e feito depois de todos os adaptadores serem
+                    // colocados em DHCP. Em notebooks com Ethernet + Wi-Fi, os dois
+                    // precisam ficar realmente em DHCP.
+                    RunIpconfig("/release", 15000);
+                    RunIpconfig("/renew", 30000);
                 }
 
                 if (profile.ProxyEnabled)
@@ -105,39 +156,47 @@ namespace AlternadorRedePMTP.Service
                     RunIpconfig("/registerdns");
                 }
 
-                Thread.Sleep(1200);
-                string verification = Verify(profile, index);
+                Thread.Sleep(1800);
 
-                Logger.Info("Perfil aplicado: " + profile.Id + " / " + profile.Name + " / " + nic.Description);
+                foreach (NetworkInterface nic in adapters)
+                {
+                    int index = NetworkInfo.GetIPv4Index(nic);
+                    detail.AppendLine(Verify(profile, index));
+                }
+
+                Logger.Info("Perfil aplicado: " + profile.Id + " / " + profile.Name +
+                            " / " + adapters.Count + " adaptador(es)");
 
                 return new ApplyResult
                 {
                     Ok = true,
                     Message = "Perfil \"" + profile.Name + "\" aplicado.",
-                    Detail = "Adaptador: " + nic.Name + " (" + nic.Description + ")\r\n" +
-                             "Modo: " + (profile.IsDhcp ? "DHCP" : "IP fixo " + profile.Ip) + "\r\n" +
+                    Detail = "Modo: " + (profile.IsDhcp ? "DHCP" : "IP fixo " + profile.Ip) + "\r\n" +
                              "Proxy: " + (profile.ProxyEnabled ? profile.ProxyServer : "desligado") + "\r\n" +
-                             verification
+                             detail.ToString().Trim()
                 };
             }
             catch (Exception exception)
             {
                 Logger.Error("Falha ao aplicar perfil " + profile.Id, exception);
 
-                string rollbackMessage = "";
-                if (snapshot != null)
+                int restored = 0;
+                for (int i = snapshots.Count - 1; i >= 0; i--)
                 {
                     try
                     {
-                        snapshot.Restore();
-                        rollbackMessage = "\r\nA configuracao anterior foi restaurada.";
+                        snapshots[i].Restore();
+                        restored++;
                     }
                     catch (Exception rollbackException)
                     {
-                        Logger.Error("Falha ao restaurar configuracao anterior", rollbackException);
-                        rollbackMessage = "\r\nAtencao: nao foi possivel restaurar a configuracao anterior.";
+                        Logger.Error("Falha ao restaurar adaptador " + snapshots[i].InterfaceIndex, rollbackException);
                     }
                 }
+
+                string rollbackMessage = restored > 0
+                    ? "\r\nA configuracao anterior foi restaurada em " + restored + " adaptador(es)."
+                    : "\r\nAtencao: nao foi possivel restaurar a configuracao anterior.";
 
                 return Fail(exception.Message + rollbackMessage);
             }
@@ -354,6 +413,11 @@ namespace AlternadorRedePMTP.Service
 
         private static void RunIpconfig(string arguments)
         {
+            RunIpconfig(arguments, 10000);
+        }
+
+        private static void RunIpconfig(string arguments, int timeoutMilliseconds)
+        {
             try
             {
                 ProcessStartInfo startInfo = new ProcessStartInfo();
@@ -364,9 +428,11 @@ namespace AlternadorRedePMTP.Service
 
                 using (Process process = Process.Start(startInfo))
                 {
-                    if (!process.WaitForExit(10000))
+                    if (!process.WaitForExit(timeoutMilliseconds))
                     {
                         try { process.Kill(); } catch { }
+                        Logger.Info("Aviso: ipconfig " + arguments + " excedeu " +
+                                    (timeoutMilliseconds / 1000) + "s e foi encerrado.");
                     }
                 }
             }

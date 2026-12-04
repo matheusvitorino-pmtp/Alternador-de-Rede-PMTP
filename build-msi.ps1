@@ -44,8 +44,8 @@ if ($Clean -and (Test-Path $obj)) {
 }
 New-Item -ItemType Directory -Force -Path $obj, $dist | Out-Null
 
-$productVersion = '1.0.0'
-$productVersion4 = '1.0.0.0'
+$productVersion = '1.0.1'
+$productVersion4 = '1.0.1.0'
 $wixobj = Join-Path $obj 'Product.wixobj'
 $msi = Join-Path $dist ('AlternadorRedePMTP-' + $productVersion + '.msi')
 
@@ -94,6 +94,18 @@ $hash = Get-FileHash $msi -Algorithm SHA256
 $hashLine = $hash.Hash + '  ' + (Split-Path -Leaf $msi)
 $hashFile = Join-Path $dist 'SHA256-MSI.txt'
 $hashLine | Set-Content $hashFile -Encoding ASCII
+
+$manifest = [ordered]@{
+    Version = $productVersion
+    Url = 'https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/dist/AlternadorRedePMTP-' + $productVersion + '.msi'
+    Sha256 = $hash.Hash.ToLowerInvariant()
+    Notes = 'Correcoes e melhorias do Alternador de Rede PMTP.'
+}
+$manifestJson = $manifest | ConvertTo-Json
+[System.IO.File]::WriteAllText(
+    (Join-Path $root 'version.json'),
+    $manifestJson,
+    (New-Object System.Text.UTF8Encoding($false)))
 
 Write-Host ''
 Write-Host 'MSI gerado:'

@@ -18,6 +18,7 @@ namespace AlternadorRedePMTP.UI
         private string _serviceError;
         private string _configWarning;
         private BackgroundWorker _worker;
+        private BackgroundWorker _updateWorker;
 
         private Label _lblStatus;
         private Label _lblDetail;
@@ -25,6 +26,7 @@ namespace AlternadorRedePMTP.UI
         private TableLayoutPanel _cards;
         private Button _btnApply;
         private Button _btnRefresh;
+        private Button _btnUpdates;
         private Button _btnConfigure;
         private Button _btnExit;
 
@@ -36,7 +38,7 @@ namespace AlternadorRedePMTP.UI
             MinimumSize = new Size(740, 520);
             BackColor = Theme.Background;
             Font = Theme.Body;
-            Icon = SystemIcons.Application;
+            Icon = Branding.LoadAppIcon();
 
             BuildUi();
             Load += delegate { LoadData(); };
@@ -199,15 +201,19 @@ namespace AlternadorRedePMTP.UI
             _btnApply.Click += delegate { ApplySelected(); };
             buttons.Controls.Add(_btnApply);
 
-            _btnRefresh = MakeButton("Atualizar", Theme.SoftGray, Theme.Text, 100, 36);
+            _btnRefresh = MakeButton("Recarregar", Theme.SoftGray, Theme.Text, 95, 36);
             _btnRefresh.Click += delegate { LoadData(); };
             buttons.Controls.Add(_btnRefresh);
 
-            _btnConfigure = MakeButton("Configurar", Theme.SoftGray, Theme.Text, 110, 36);
+            _btnUpdates = MakeButton("Atualizações", Theme.SoftGray, Theme.Text, 120, 36);
+            _btnUpdates.Click += delegate { CheckUpdates(); };
+            buttons.Controls.Add(_btnUpdates);
+
+            _btnConfigure = MakeButton("Configurar", Theme.SoftGray, Theme.Text, 105, 36);
             _btnConfigure.Click += delegate { OpenConfiguration(); };
             buttons.Controls.Add(_btnConfigure);
 
-            _btnExit = MakeButton("Sair", Theme.SoftGray, Theme.Text, 80, 36);
+            _btnExit = MakeButton("Sair", Theme.SoftGray, Theme.Text, 70, 36);
             _btnExit.Click += delegate { Close(); };
             buttons.Controls.Add(_btnExit);
 
@@ -435,9 +441,134 @@ namespace AlternadorRedePMTP.UI
 
         private void UpdateApplyButton()
         {
-            _btnApply.Enabled = _serviceOk && _selectedId != null && _worker == null;
-            _btnRefresh.Enabled = _worker == null;
-            _btnConfigure.Enabled = _worker == null;
+            bool idle = _worker == null && _updateWorker == null;
+            _btnApply.Enabled = _serviceOk && _selectedId != null && idle;
+            _btnRefresh.Enabled = idle;
+            _btnUpdates.Enabled = idle;
+            _btnConfigure.Enabled = idle;
+        }
+
+        private void CheckUpdates()
+        {
+            if (_updateWorker != null)
+            {
+                return;
+            }
+
+            _updateWorker = new BackgroundWorker();
+            _updateWorker.DoWork += delegate(object sender, DoWorkEventArgs args)
+            {
+                args.Result = UpdateChecker.GetLatest();
+            };
+            _updateWorker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs args)
+            {
+                _updateWorker = null;
+                UpdateApplyButton();
+
+                if (args.Error != null)
+                {
+                    MessageBox.Show(
+                        "Nao foi possivel verificar as atualizacoes.\r\n\r\n" +
+                        "Verifique a internet e o proxy da Prefeitura.\r\n\r\n" + args.Error.Message,
+                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                UpdateInfo info = args.Result as UpdateInfo;
+                Version current = UpdateChecker.GetCurrentVersion();
+                Version remote;
+
+                if (info == null || !Version.TryParse(info.Version, out remote))
+                {
+                    MessageBox.Show("O manifesto de atualizacao retornou uma versao invalida.",
+                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                if (remote <= current)
+                {
+                    MessageBox.Show(
+                        "Voce ja esta usando a versao mais recente (" + current + ").",
+                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                string message = "Nova versao disponivel: " + remote + "\r\n" +
+                                 "Versao instalada: " + current + "\r\n\r\n" +
+                                 (string.IsNullOrEmpty(info.Notes) ? "" : info.Notes + "\r\n\r\n") +
+                                 "Deseja baixar e instalar agora?\r\n" +
+                                 "O aplicativo sera fechado e o Windows pedira elevacao uma vez.";
+
+                DialogResult answer = MessageBox.Show(message, "Atualizacao disponivel",
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Question);
+
+                if (answer == DialogResult.Yes)
+                {
+                    DownloadUpdate(info);
+                }
+            };
+            _updateWorker.RunWorkerAsync();
+            UpdateApplyButton();
+        }
+
+        private void DownloadUpdate(UpdateInfo info)
+        {
+            _updateWorker = new BackgroundWorker();
+            _updateWorker.DoWork += delegate(object sender, DoWorkEventArgs args)
+            {
+                args.Result = UpdateChecker.Download(info);
+            };
+            _updateWorker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs args)
+            {
+                _updateWorker = null;
+                UpdateApplyButton();
+
+                if (args.Error != null)
+                {
+                    MessageBox.Show(
+                        "Falha ao baixar a atualizacao.\r\n\r\n" + args.Error.Message,
+                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                string file = args.Result as string;
+                if (string.IsNullOrEmpty(file) || !System.IO.File.Exists(file))
+                {
+                    MessageBox.Show("O arquivo de atualizacao nao foi encontrado.",
+                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    return;
+                }
+
+                DialogResult answer = MessageBox.Show(
+                    "Atualizacao baixada e verificada.\r\n\r\n" +
+                    "O aplicativo sera fechado para instalar. " +
+                    "Ao terminar, abra o Alternador de Rede PMTP novamente.",
+                    "Instalar atualizacao", MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
+
+                if (answer != DialogResult.OK)
+                {
+                    return;
+                }
+
+                try
+                {
+                    UpdateChecker.LaunchInstaller(file);
+                    System.Threading.Thread.Sleep(900);
+                    Application.Exit();
+                }
+                catch (Win32Exception)
+                {
+                    MessageBox.Show("A instalacao da atualizacao foi cancelada.",
+                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+                catch (Exception exception)
+                {
+                    MessageBox.Show("Nao foi possivel iniciar o instalador:\r\n" + exception.Message,
+                        "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+            };
+            _updateWorker.RunWorkerAsync();
+            UpdateApplyButton();
         }
 
         private void ApplySelected()

@@ -1,5 +1,21 @@
 # Changelog — Alternador de Rede PMTP
 
+## 1.0.1 — 04/12/2026
+
+### Adicionado
+
+- Botão **Atualizações** no aplicativo:
+  - consulta o manifesto `version.json` no GitHub;
+  - compara a versão instalada;
+  - baixa o MSI, confere o SHA-256 e inicia a instalação.
+- Ícone do brasão aplicado também na janela e no executável, não apenas no cabeçalho.
+
+### Corrigido
+
+- Perfil **Casa** agora aplica DHCP em **todos os adaptadores físicos** (Ethernet e Wi-Fi), não apenas em um. Isso corrige o caso de notebook com cabo e Wi-Fi em que o Ethernet permanecia com IP fixo.
+- `ipconfig /release` e `/renew` recebem mais tempo para concluir a renovação DHCP.
+- Melhor identificação de adaptadores sem IPv4 durante a troca para DHCP.
+
 ## 1.0.0 — 04/12/2026
 
 Primeira versão interna.

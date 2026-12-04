@@ -4,5 +4,5 @@ using System.Reflection;
 [assembly: AssemblyDescription("Alterna entre os perfis de rede da Prefeitura e de casa.")]
 [assembly: AssemblyCompany("Prefeitura Municipal de Três Pontas")]
 [assembly: AssemblyProduct("Alternador de Rede PMTP")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]

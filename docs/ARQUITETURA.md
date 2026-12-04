@@ -254,7 +254,7 @@ O primeiro script usa `csc.exe` do .NET Framework 4.0 e gera:
 
 O segundo usa WiX Toolset 3.14 (baixado automaticamente para `tools\wix314`) e gera:
 
-- `dist\AlternadorRedePMTP-1.0.0.msi`
+- `dist\AlternadorRedePMTP-1.0.1.msi`
 
 ## 10. Instalação
 

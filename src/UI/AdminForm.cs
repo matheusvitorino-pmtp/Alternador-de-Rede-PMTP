@@ -20,6 +20,7 @@ namespace AlternadorRedePMTP.UI
             MinimumSize = new Size(800, 680);
             BackColor = Theme.Background;
             Font = Theme.Body;
+            Icon = Branding.LoadAppIcon();
 
             if (!IsAdministrator())
             {

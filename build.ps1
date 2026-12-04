@@ -47,6 +47,7 @@ $uiFiles = @(
     (Join-Path $src 'UI\Branding.cs'),
     (Join-Path $src 'UI\ProfileCard.cs'),
     (Join-Path $src 'UI\ServiceClient.cs'),
+    (Join-Path $src 'UI\UpdateChecker.cs'),
     (Join-Path $src 'UI\ProxyManager.cs'),
     (Join-Path $src 'UI\FirefoxPolicy.cs'),
     (Join-Path $src 'UI\ProfileEditor.cs'),

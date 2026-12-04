@@ -26,7 +26,7 @@ Saída:
 bin\AlternadorRedePMTP.exe
 bin\AlternadorRedePMTP.Service.exe
 AlternadorRedePMTP.zip
-dist\AlternadorRedePMTP-1.0.0.msi
+dist\AlternadorRedePMTP-1.0.1.msi
 ```
 
 O build usa o `csc.exe` do .NET Framework já instalado. O MSI usa o WiX Toolset 3.14; o script baixa as binários em `tools\wix314` se necessário. Não é necessário Visual Studio.
@@ -35,10 +35,10 @@ O build usa o `csc.exe` do .NET Framework já instalado. O MSI usa o WiX Toolset
 
 ### Opção A — MSI (recomendada)
 
-Dê duplo clique em `dist\AlternadorRedePMTP-1.0.0.msi` ou execute:
+Dê duplo clique em `dist\AlternadorRedePMTP-1.0.1.msi` ou execute:
 
 ```powershell
-msiexec /i .\dist\AlternadorRedePMTP-1.0.0.msi
+msiexec /i .\dist\AlternadorRedePMTP-1.0.1.msi
 ```
 
 O MSI:
@@ -53,7 +53,7 @@ O MSI:
 Para instalar em silêncio:
 
 ```powershell
-msiexec /i .\dist\AlternadorRedePMTP-1.0.0.msi /qn
+msiexec /i .\dist\AlternadorRedePMTP-1.0.1.msi /qn
 ```
 
 ### Opção B — Script PowerShell
@@ -132,6 +132,23 @@ C:\Program Files\Mozilla Firefox\distribution\policies.json
 
 Depois, feche e abra o Firefox. Se o Firefox estiver instalado em outro caminho, configure manualmente para usar as configurações de proxy do sistema.
 
+## 4.1 Atualizações
+
+O botão **Atualizações** na tela principal consulta:
+
+```text
+https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/version.json
+```
+
+Se a versão do manifesto for maior que a instalada, o aplicativo baixa o MSI, confere o SHA-256 e abre o instalador. O Windows pedirá elevação uma vez. A configuração é preservada.
+
+Para publicar uma nova versão:
+
+1. Altere a versão em `src/UI/AssemblyInfo.cs`, `src/Service/AssemblyInfo.cs` e `build-msi.ps1`.
+2. Gere o MSI.
+3. O `build-msi.ps1` atualiza `version.json` com a nova versão, URL e SHA-256.
+4. Publique o MSI em `dist` e o `version.json` no `main` do GitHub.
+
 ## 5. Testar
 
 1. Na tela principal, selecione **Prefeitura** e clique em **Aplicar perfil**.
@@ -180,7 +197,7 @@ A configuração não contém senhas.
 Use **Aplicativos e recursos** ou:
 
 ```powershell
-msiexec /x .\dist\AlternadorRedePMTP-1.0.0.msi /qn
+msiexec /x .\dist\AlternadorRedePMTP-1.0.1.msi /qn
 ```
 
 A configuração e os logs são mantidos. Para remover tudo, apague `C:\ProgramData\AlternadorRedePMTP`.
