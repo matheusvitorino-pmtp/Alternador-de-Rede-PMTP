@@ -16,10 +16,19 @@ namespace AlternadorRedePMTP.UI
         public string Notes { get; set; }
     }
 
+    public class GitHubContent
+    {
+        public string Content { get; set; }
+        public string Encoding { get; set; }
+    }
+
     public static class UpdateChecker
     {
         public const string ManifestUrl =
             "https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/version.json";
+
+        public const string ApiUrl =
+            "https://api.github.com/repos/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/contents/version.json?ref=main";
 
         public static Version GetCurrentVersion()
         {
@@ -28,9 +37,65 @@ namespace AlternadorRedePMTP.UI
 
         public static UpdateInfo GetLatest()
         {
+            try
+            {
+                return GetLatestFromApi();
+            }
+            catch
+            {
+                // Fallback para o arquivo bruto caso a API esteja limitada/bloqueada.
+                return GetLatestFromRaw();
+            }
+        }
+
+        private static UpdateInfo GetLatestFromApi()
+        {
+            HttpWebRequest request = CreateRequest(ApiUrl);
+            request.Accept = "application/vnd.github+json";
+
+            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            using (Stream stream = response.GetResponseStream())
+            using (StreamReader reader = new StreamReader(stream, Encoding.UTF8))
+            {
+                string json = reader.ReadToEnd();
+                GitHubContent content = JsonHelper.Deserialize<GitHubContent>(json);
+                if (content == null || string.IsNullOrEmpty(content.Content))
+                {
+                    throw new InvalidOperationException("Resposta da API sem conteudo.");
+                }
+
+                string payload = Encoding.UTF8.GetString(Convert.FromBase64String(content.Content));
+                return ParseManifest(payload);
+            }
+        }
+
+        private static UpdateInfo GetLatestFromRaw()
+        {
             // Evita cache do CDN do GitHub logo apos uma publicacao.
             string requestUrl = ManifestUrl + "?t=" + DateTime.UtcNow.Ticks.ToString();
-            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(requestUrl);
+            HttpWebRequest request = CreateRequest(requestUrl);
+
+            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            using (Stream stream = response.GetResponseStream())
+            using (StreamReader reader = new StreamReader(stream, Encoding.UTF8))
+            {
+                return ParseManifest(reader.ReadToEnd());
+            }
+        }
+
+        private static UpdateInfo ParseManifest(string json)
+        {
+            UpdateInfo info = JsonHelper.Deserialize<UpdateInfo>(json);
+            if (info == null || string.IsNullOrEmpty(info.Version) || string.IsNullOrEmpty(info.Url))
+            {
+                throw new InvalidOperationException("Manifesto de atualizacao invalido.");
+            }
+            return info;
+        }
+
+        private static HttpWebRequest CreateRequest(string url)
+        {
+            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
             request.UserAgent = "AlternadorRedePMTP/" + GetCurrentVersion();
             request.Timeout = 15000;
             request.ReadWriteTimeout = 15000;
@@ -39,19 +104,7 @@ namespace AlternadorRedePMTP.UI
             {
                 request.Proxy.Credentials = CredentialCache.DefaultCredentials;
             }
-
-            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
-            using (Stream stream = response.GetResponseStream())
-            using (StreamReader reader = new StreamReader(stream, Encoding.UTF8))
-            {
-                string json = reader.ReadToEnd();
-                UpdateInfo info = JsonHelper.Deserialize<UpdateInfo>(json);
-                if (info == null || string.IsNullOrEmpty(info.Version) || string.IsNullOrEmpty(info.Url))
-                {
-                    throw new InvalidOperationException("Manifesto de atualizacao invalido.");
-                }
-                return info;
-            }
+            return request;
         }
 
         public static string Download(UpdateInfo info)
