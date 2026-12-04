@@ -28,8 +28,8 @@ A TI configura os perfis. O usuário abre o atalho, escolhe o cartão e clica em
 
 ## Download
 
-- **MSI (recomendado):** [`dist/AlternadorRedePMTP-1.0.1.msi`](dist/AlternadorRedePMTP-1.0.1.msi)
-- **Pacote ZIP (script):** [`dist/AlternadorRedePMTP-1.0.1.zip`](dist/AlternadorRedePMTP-1.0.1.zip)
+- **MSI (recomendado):** [`dist/AlternadorRedePMTP-1.0.2.msi`](dist/AlternadorRedePMTP-1.0.2.msi)
+- **Pacote ZIP (script):** [`dist/AlternadorRedePMTP-1.0.2.zip`](dist/AlternadorRedePMTP-1.0.2.zip)
 - Hashes: [`dist/SHA256-MSI.txt`](dist/SHA256-MSI.txt) e [`dist/SHA256.txt`](dist/SHA256.txt)
 
 ## Requisitos
@@ -51,7 +51,7 @@ Saída:
 bin\AlternadorRedePMTP.exe
 bin\AlternadorRedePMTP.Service.exe
 AlternadorRedePMTP.zip
-dist\AlternadorRedePMTP-1.0.1.msi
+dist\AlternadorRedePMTP-1.0.2.msi
 ```
 
 O build usa o `csc.exe` do .NET Framework instalado no Windows. O MSI usa o WiX Toolset 3.14; o `build-msi.ps1` baixa as binários em `tools\wix314` se ainda não existirem.
@@ -63,13 +63,13 @@ O build usa o `csc.exe` do .NET Framework instalado no Windows. O MSI usa o WiX 
 Dê duplo clique em:
 
 ```text
-dist\AlternadorRedePMTP-1.0.1.msi
+dist\AlternadorRedePMTP-1.0.2.msi
 ```
 
 Ou, em silêncio:
 
 ```powershell
-msiexec /i .\dist\AlternadorRedePMTP-1.0.1.msi /qn
+msiexec /i .\dist\AlternadorRedePMTP-1.0.2.msi /qn
 ```
 
 O MSI é por máquina, instala em `C:\Program Files (x86)\AlternadorRedePMTP`, registra o serviço, cria a configuração em `C:\ProgramData\AlternadorRedePMTP` e cria atalhos no menu Iniciar e na área de trabalho pública. A configuração existente não é sobrescrita em upgrades, e permanece após a desinstalação.
@@ -155,7 +155,7 @@ Modo console do serviço:
 Use **Aplicativos e recursos** do Windows ou:
 
 ```powershell
-msiexec /x .\dist\AlternadorRedePMTP-1.0.1.msi /qn
+msiexec /x .\dist\AlternadorRedePMTP-1.0.2.msi /qn
 ```
 
 A configuração e os logs são mantidos. Para remover tudo, apague manualmente `C:\ProgramData\AlternadorRedePMTP`.

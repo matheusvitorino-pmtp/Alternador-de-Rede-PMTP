@@ -22,6 +22,14 @@ namespace AlternadorRedePMTP.UI
         public string Encoding { get; set; }
     }
 
+    public class ProxyAuthRequiredException : Exception
+    {
+        public ProxyAuthRequiredException()
+            : base("O proxy da Prefeitura exige autenticacao.")
+        {
+        }
+    }
+
     public static class UpdateChecker
     {
         public const string ManifestUrl =
@@ -35,25 +43,29 @@ namespace AlternadorRedePMTP.UI
             return Assembly.GetExecutingAssembly().GetName().Version;
         }
 
-        public static UpdateInfo GetLatest()
+        public static UpdateInfo GetLatest(NetworkCredential proxyCredential = null)
         {
             try
             {
-                return GetLatestFromApi();
+                return GetLatestFromApi(proxyCredential);
+            }
+            catch (ProxyAuthRequiredException)
+            {
+                throw;
             }
             catch
             {
                 // Fallback para o arquivo bruto caso a API esteja limitada/bloqueada.
-                return GetLatestFromRaw();
+                return GetLatestFromRaw(proxyCredential);
             }
         }
 
-        private static UpdateInfo GetLatestFromApi()
+        private static UpdateInfo GetLatestFromApi(NetworkCredential proxyCredential)
         {
-            HttpWebRequest request = CreateRequest(ApiUrl);
+            HttpWebRequest request = CreateRequest(ApiUrl, proxyCredential);
             request.Accept = "application/vnd.github+json";
 
-            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            using (HttpWebResponse response = GetResponse(request))
             using (Stream stream = response.GetResponseStream())
             using (StreamReader reader = new StreamReader(stream, Encoding.UTF8))
             {
@@ -69,13 +81,13 @@ namespace AlternadorRedePMTP.UI
             }
         }
 
-        private static UpdateInfo GetLatestFromRaw()
+        private static UpdateInfo GetLatestFromRaw(NetworkCredential proxyCredential)
         {
             // Evita cache do CDN do GitHub logo apos uma publicacao.
             string requestUrl = ManifestUrl + "?t=" + DateTime.UtcNow.Ticks.ToString();
-            HttpWebRequest request = CreateRequest(requestUrl);
+            HttpWebRequest request = CreateRequest(requestUrl, proxyCredential);
 
-            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            using (HttpWebResponse response = GetResponse(request))
             using (Stream stream = response.GetResponseStream())
             using (StreamReader reader = new StreamReader(stream, Encoding.UTF8))
             {
@@ -93,7 +105,7 @@ namespace AlternadorRedePMTP.UI
             return info;
         }
 
-        private static HttpWebRequest CreateRequest(string url)
+        private static HttpWebRequest CreateRequest(string url, NetworkCredential proxyCredential)
         {
             HttpWebRequest request = (HttpWebRequest)WebRequest.Create(url);
             request.UserAgent = "AlternadorRedePMTP/" + GetCurrentVersion();
@@ -102,28 +114,40 @@ namespace AlternadorRedePMTP.UI
             request.Proxy = WebRequest.DefaultWebProxy;
             if (request.Proxy != null)
             {
-                request.Proxy.Credentials = CredentialCache.DefaultCredentials;
+                request.Proxy.Credentials = proxyCredential ?? CredentialCache.DefaultCredentials;
             }
             return request;
         }
 
-        public static string Download(UpdateInfo info)
+        private static HttpWebResponse GetResponse(HttpWebRequest request)
+        {
+            try
+            {
+                return (HttpWebResponse)request.GetResponse();
+            }
+            catch (WebException exception)
+            {
+                HttpWebResponse response = exception.Response as HttpWebResponse;
+                if (response != null && response.StatusCode == HttpStatusCode.ProxyAuthenticationRequired)
+                {
+                    response.Close();
+                    throw new ProxyAuthRequiredException();
+                }
+                throw;
+            }
+        }
+
+        public static string Download(UpdateInfo info, NetworkCredential proxyCredential = null)
         {
             string directory = Path.Combine(Path.GetTempPath(), "AlternadorRedePMTP");
             Directory.CreateDirectory(directory);
             string file = Path.Combine(directory, "AlternadorRedePMTP-" + info.Version + ".msi");
 
-            HttpWebRequest request = (HttpWebRequest)WebRequest.Create(info.Url);
-            request.UserAgent = "AlternadorRedePMTP/" + GetCurrentVersion();
+            HttpWebRequest request = CreateRequest(info.Url, proxyCredential);
             request.Timeout = 30000;
             request.ReadWriteTimeout = 60000;
-            request.Proxy = WebRequest.DefaultWebProxy;
-            if (request.Proxy != null)
-            {
-                request.Proxy.Credentials = CredentialCache.DefaultCredentials;
-            }
 
-            using (HttpWebResponse response = (HttpWebResponse)request.GetResponse())
+            using (HttpWebResponse response = GetResponse(request))
             using (Stream input = response.GetResponseStream())
             using (FileStream output = new FileStream(file, FileMode.Create, FileAccess.Write, FileShare.None))
             {

@@ -1,5 +1,22 @@
 # Changelog — Alternador de Rede PMTP
 
+## 1.0.2 — 04/12/2026
+
+### Adicionado
+
+- Versão e link **atualizar** no canto inferior esquerdo, no estilo da referência visual.
+- Login de proxy sob demanda ao verificar/baixar atualizações:
+  - tenta autenticação integrada do Windows;
+  - se o proxy responder 407, abre uma janela para usuário/senha;
+  - a senha não é armazenada.
+- Consulta de atualização pela API do GitHub, com fallback para o `version.json` bruto.
+
+### Corrigido
+
+- Ícone do brasão na janela principal e na configuração.
+- DHCP aplicado em todos os adaptadores físicos no perfil Casa.
+- Cache do manifesto de atualização.
+
 ## 1.0.1 — 04/12/2026
 
 ### Adicionado

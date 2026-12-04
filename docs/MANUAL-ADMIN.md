@@ -26,7 +26,7 @@ Saída:
 bin\AlternadorRedePMTP.exe
 bin\AlternadorRedePMTP.Service.exe
 AlternadorRedePMTP.zip
-dist\AlternadorRedePMTP-1.0.1.msi
+dist\AlternadorRedePMTP-1.0.2.msi
 ```
 
 O build usa o `csc.exe` do .NET Framework já instalado. O MSI usa o WiX Toolset 3.14; o script baixa as binários em `tools\wix314` se necessário. Não é necessário Visual Studio.
@@ -35,10 +35,10 @@ O build usa o `csc.exe` do .NET Framework já instalado. O MSI usa o WiX Toolset
 
 ### Opção A — MSI (recomendada)
 
-Dê duplo clique em `dist\AlternadorRedePMTP-1.0.1.msi` ou execute:
+Dê duplo clique em `dist\AlternadorRedePMTP-1.0.2.msi` ou execute:
 
 ```powershell
-msiexec /i .\dist\AlternadorRedePMTP-1.0.1.msi
+msiexec /i .\dist\AlternadorRedePMTP-1.0.2.msi
 ```
 
 O MSI:
@@ -53,7 +53,7 @@ O MSI:
 Para instalar em silêncio:
 
 ```powershell
-msiexec /i .\dist\AlternadorRedePMTP-1.0.1.msi /qn
+msiexec /i .\dist\AlternadorRedePMTP-1.0.2.msi /qn
 ```
 
 ### Opção B — Script PowerShell
@@ -197,7 +197,7 @@ A configuração não contém senhas.
 Use **Aplicativos e recursos** ou:
 
 ```powershell
-msiexec /x .\dist\AlternadorRedePMTP-1.0.1.msi /qn
+msiexec /x .\dist\AlternadorRedePMTP-1.0.2.msi /qn
 ```
 
 A configuração e os logs são mantidos. Para remover tudo, apague `C:\ProgramData\AlternadorRedePMTP`.

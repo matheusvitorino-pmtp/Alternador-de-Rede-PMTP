@@ -1,4 +1,4 @@
-param(
+﻿param(
     [switch]$Clean
 )
 
@@ -44,8 +44,8 @@ if ($Clean -and (Test-Path $obj)) {
 }
 New-Item -ItemType Directory -Force -Path $obj, $dist | Out-Null
 
-$productVersion = '1.0.1'
-$productVersion4 = '1.0.1.0'
+$productVersion = '1.0.2'
+$productVersion4 = '1.0.2.0'
 $wixobj = Join-Path $obj 'Product.wixobj'
 $msi = Join-Path $dist ('AlternadorRedePMTP-' + $productVersion + '.msi')
 
@@ -112,3 +112,4 @@ Write-Host 'MSI gerado:'
 Write-Host ('  ' + $msi)
 Write-Host ('  ' + $hashFile)
 Write-Host ('  ' + $hashLine)
+

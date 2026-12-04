@@ -1,6 +1,6 @@
 {
-    "Version":  "1.0.1",
-    "Url":  "https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/dist/AlternadorRedePMTP-1.0.1.msi?v=7544a1f4237c0f123ec729ac2f186aa14aa57457023d11782fb8203ace374430",
-    "Sha256":  "7544a1f4237c0f123ec729ac2f186aa14aa57457023d11782fb8203ace374430",
+    "Version":  "1.0.2",
+    "Url":  "https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/dist/AlternadorRedePMTP-1.0.2.msi?v=cf26ecd37456cc7e7cb7c7dffc2d1999a8a42aff9b2e54203120745cd900f909",
+    "Sha256":  "cf26ecd37456cc7e7cb7c7dffc2d1999a8a42aff9b2e54203120745cd900f909",
     "Notes":  "Correcoes e melhorias do Alternador de Rede PMTP."
 }

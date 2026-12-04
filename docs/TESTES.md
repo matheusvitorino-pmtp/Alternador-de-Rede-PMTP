@@ -2,7 +2,7 @@
 
 Data da validação inicial: 04/12/2026.
 
-Versão 1.0.1: build, ícone e correção de DHCP em múltiplos adaptadores implementados. A validação da troca DHCP na máquina `192.168.9.47` deve ser feita em campo, com a versão 1.0.1 instalada. A versão 1.0.0 não contém a correção.
+Versão 1.0.2: versão/atualizar no rodapé, login de proxy sob demanda e correção de DHCP em múltiplos adaptadores. A validação da troca DHCP na máquina `192.168.9.47` deve ser feita em campo, com a versão 1.0.2 instalada. As versões 1.0.0 e 1.0.1 não contêm todas as correções.
 
 ## 1. Ambiente usado
 

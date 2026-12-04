@@ -4,6 +4,7 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
+using System.Net;
 using System.Windows.Forms;
 
 namespace AlternadorRedePMTP.UI
@@ -19,14 +20,16 @@ namespace AlternadorRedePMTP.UI
         private string _configWarning;
         private BackgroundWorker _worker;
         private BackgroundWorker _updateWorker;
+        private NetworkCredential _proxyCredential;
 
         private Label _lblStatus;
         private Label _lblDetail;
         private Label _lblService;
+        private Label _lblVersion;
+        private LinkLabel _lnkUpdate;
         private TableLayoutPanel _cards;
         private Button _btnApply;
         private Button _btnRefresh;
-        private Button _btnUpdates;
         private Button _btnConfigure;
         private Button _btnExit;
 
@@ -180,14 +183,48 @@ namespace AlternadorRedePMTP.UI
             footer.BackColor = Theme.Card;
             footer.Padding = new Padding(18, 14, 18, 12);
 
+            FlowLayoutPanel left = new FlowLayoutPanel();
+            left.Dock = DockStyle.Left;
+            left.AutoSize = true;
+            left.FlowDirection = FlowDirection.LeftToRight;
+            left.WrapContents = false;
+            left.Margin = new Padding(0);
+            left.Padding = new Padding(0, 6, 0, 0);
+            footer.Controls.Add(left);
+
             LinkLabel diagnostic = new LinkLabel();
             diagnostic.Text = "Diagnostico";
             diagnostic.AutoSize = true;
-            diagnostic.Dock = DockStyle.Left;
             diagnostic.LinkColor = Theme.Accent;
             diagnostic.Font = Theme.Small;
+            diagnostic.Margin = new Padding(0, 0, 16, 0);
             diagnostic.LinkClicked += delegate { ShowDiagnostic(); };
-            footer.Controls.Add(diagnostic);
+            left.Controls.Add(diagnostic);
+
+            _lblVersion = new Label();
+            _lblVersion.Text = "v" + UpdateChecker.GetCurrentVersion().ToString(3);
+            _lblVersion.AutoSize = true;
+            _lblVersion.Font = Theme.Small;
+            _lblVersion.ForeColor = Theme.Muted;
+            _lblVersion.Margin = new Padding(0, 1, 4, 0);
+            left.Controls.Add(_lblVersion);
+
+            Label separator = new Label();
+            separator.Text = "•";
+            separator.AutoSize = true;
+            separator.Font = Theme.Small;
+            separator.ForeColor = Theme.Muted;
+            separator.Margin = new Padding(0, 1, 4, 0);
+            left.Controls.Add(separator);
+
+            _lnkUpdate = new LinkLabel();
+            _lnkUpdate.Text = "atualizar";
+            _lnkUpdate.AutoSize = true;
+            _lnkUpdate.LinkColor = Theme.Accent;
+            _lnkUpdate.Font = Theme.Small;
+            _lnkUpdate.Margin = new Padding(0, 0, 0, 0);
+            _lnkUpdate.LinkClicked += delegate { CheckUpdates(); };
+            left.Controls.Add(_lnkUpdate);
 
             FlowLayoutPanel buttons = new FlowLayoutPanel();
             buttons.Dock = DockStyle.Right;
@@ -204,10 +241,6 @@ namespace AlternadorRedePMTP.UI
             _btnRefresh = MakeButton("Recarregar", Theme.SoftGray, Theme.Text, 95, 36);
             _btnRefresh.Click += delegate { LoadData(); };
             buttons.Controls.Add(_btnRefresh);
-
-            _btnUpdates = MakeButton("Atualizações", Theme.SoftGray, Theme.Text, 120, 36);
-            _btnUpdates.Click += delegate { CheckUpdates(); };
-            buttons.Controls.Add(_btnUpdates);
 
             _btnConfigure = MakeButton("Configurar", Theme.SoftGray, Theme.Text, 105, 36);
             _btnConfigure.Click += delegate { OpenConfiguration(); };
@@ -444,7 +477,7 @@ namespace AlternadorRedePMTP.UI
             bool idle = _worker == null && _updateWorker == null;
             _btnApply.Enabled = _serviceOk && _selectedId != null && idle;
             _btnRefresh.Enabled = idle;
-            _btnUpdates.Enabled = idle;
+            _lnkUpdate.Enabled = idle;
             _btnConfigure.Enabled = idle;
         }
 
@@ -458,18 +491,30 @@ namespace AlternadorRedePMTP.UI
             _updateWorker = new BackgroundWorker();
             _updateWorker.DoWork += delegate(object sender, DoWorkEventArgs args)
             {
-                args.Result = UpdateChecker.GetLatest();
+                args.Result = UpdateChecker.GetLatest(_proxyCredential);
             };
             _updateWorker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs args)
             {
                 _updateWorker = null;
                 UpdateApplyButton();
 
+                if (args.Error is ProxyAuthRequiredException)
+                {
+                    NetworkCredential credential = PromptProxyLogin();
+                    if (credential == null)
+                    {
+                        return;
+                    }
+                    _proxyCredential = credential;
+                    CheckUpdates();
+                    return;
+                }
+
                 if (args.Error != null)
                 {
                     MessageBox.Show(
                         "Nao foi possivel verificar as atualizacoes.\r\n\r\n" +
-                        "Verifique a internet e o proxy da Prefeitura.\r\n\r\n" + args.Error.Message,
+                        "Verifique a internet.\r\n\r\n" + args.Error.Message,
                         "Atualizacoes", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
@@ -516,12 +561,24 @@ namespace AlternadorRedePMTP.UI
             _updateWorker = new BackgroundWorker();
             _updateWorker.DoWork += delegate(object sender, DoWorkEventArgs args)
             {
-                args.Result = UpdateChecker.Download(info);
+                args.Result = UpdateChecker.Download(info, _proxyCredential);
             };
             _updateWorker.RunWorkerCompleted += delegate(object sender, RunWorkerCompletedEventArgs args)
             {
                 _updateWorker = null;
                 UpdateApplyButton();
+
+                if (args.Error is ProxyAuthRequiredException)
+                {
+                    NetworkCredential credential = PromptProxyLogin();
+                    if (credential == null)
+                    {
+                        return;
+                    }
+                    _proxyCredential = credential;
+                    DownloadUpdate(info);
+                    return;
+                }
 
                 if (args.Error != null)
                 {
@@ -663,6 +720,18 @@ namespace AlternadorRedePMTP.UI
                 LoadData();
             };
             _worker.RunWorkerAsync();
+        }
+
+        private NetworkCredential PromptProxyLogin()
+        {
+            using (ProxyLoginForm form = new ProxyLoginForm())
+            {
+                if (form.ShowDialog(this) != DialogResult.OK)
+                {
+                    return null;
+                }
+                return form.Credential;
+            }
         }
 
         private void OpenConfiguration()
