@@ -388,22 +388,25 @@ namespace AlternadorRedePMTP.Service
                     .Select(a => a.Address.ToString())
                     .ToList();
 
+                bool? dhcp = NetworkInfo.IsDhcpEnabled(interfaceIndex);
+                string mode = dhcp.HasValue ? (dhcp.Value ? "DHCP: Sim" : "DHCP: Nao") : "DHCP: ?";
+
                 if (profile.IsDhcp)
                 {
                     if (addresses.Count == 0 || addresses.All(a => a.StartsWith("169.254.", StringComparison.Ordinal)))
                     {
-                        return "Aviso: o DHCP nao obteve um endereco valido. Verifique a rede.";
+                        return "Aviso: " + mode + "; o DHCP nao obteve um endereco valido. Verifique a rede.";
                     }
-                    return "IP atual: " + string.Join(", ", addresses.ToArray());
+                    return mode + "; IP atual: " + string.Join(", ", addresses.ToArray());
                 }
 
                 if (!addresses.Contains(profile.Ip))
                 {
-                    return "Aviso: o IP atual (" + string.Join(", ", addresses.ToArray()) +
+                    return "Aviso: " + mode + "; o IP atual (" + string.Join(", ", addresses.ToArray()) +
                            ") ainda nao confere com o configurado (" + profile.Ip + ").";
                 }
 
-                return "IP confirmado: " + profile.Ip;
+                return mode + "; IP confirmado: " + profile.Ip;
             }
             catch (Exception exception)
             {
