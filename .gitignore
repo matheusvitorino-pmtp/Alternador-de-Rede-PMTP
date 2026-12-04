@@ -1,0 +1,18 @@
+# Build
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Logs e artefatos de teste
+*.log
+/*.png
+restore-proxy.ps1
+test*.exe
+
+# Sistema
+Thumbs.db
+desktop.ini
+
+/AlternadorRedePMTP.zip

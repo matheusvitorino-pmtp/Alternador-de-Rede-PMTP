@@ -1,0 +1,43 @@
+{
+  "SchemaVersion": 1,
+  "ConfigVersion": 1,
+  "PipeName": "AlternadorRedePMTP",
+  "Profiles": [
+    {
+      "Id": "prefeitura",
+      "Name": "Prefeitura",
+      "Description": "Rede corporativa - IP fixo, DNS interno e proxy",
+      "Mode": "static",
+      "Ip": "",
+      "Mask": "255.255.255.0",
+      "Gateway": "",
+      "Dns1": "",
+      "Dns2": "",
+      "DnsSuffix": "",
+      "AdapterType": "ethernet",
+      "AdapterMatch": "",
+      "ProxyEnabled": true,
+      "ProxyServer": "192.168.9.119:8080",
+      "ProxyBypass": "<local>;localhost;127.*;10.*;172.16.*;172.17.*;172.18.*;172.19.*;172.20.*;172.21.*;172.22.*;172.23.*;172.24.*;172.25.*;172.26.*;172.27.*;172.28.*;172.29.*;172.30.*;172.31.*;192.168.*",
+      "Visible": true
+    },
+    {
+      "Id": "casa",
+      "Name": "Casa",
+      "Description": "Rede particular - DHCP, sem proxy",
+      "Mode": "dhcp",
+      "Ip": "",
+      "Mask": "",
+      "Gateway": "",
+      "Dns1": "",
+      "Dns2": "",
+      "DnsSuffix": "",
+      "AdapterType": "any",
+      "AdapterMatch": "",
+      "ProxyEnabled": false,
+      "ProxyServer": "",
+      "ProxyBypass": "<local>;localhost;127.*;10.*;172.16.*;172.17.*;172.18.*;172.19.*;172.20.*;172.21.*;172.22.*;172.23.*;172.24.*;172.25.*;172.26.*;172.27.*;172.28.*;172.29.*;172.30.*;172.31.*;192.168.*",
+      "Visible": true
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+# Changelog — Alternador de Rede PMTP
+
+## 1.0.0 — 04/12/2026
+
+Primeira versão interna.
+
+### Adicionado
+
+- Aplicativo WinForms com dois perfis: Prefeitura e Casa.
+- Identidade visual da Prefeitura de Três Pontas:
+  - verde institucional escuro;
+  - brasão no cabeçalho;
+  - ícone do executável com o brasão.
+- Serviço Windows `AlternadorRedePMTP` para aplicar IP/DNS/WinHTTP sem UAC.
+- Aplicação de IPv4 fixo e DHCP.
+- Aplicação de DNS e sufixo.
+- Proxy WinINet por usuário (Edge/Chrome/IE).
+- Proxy WinHTTP por máquina.
+- Bypass de proxy.
+- Snapshot e rollback em caso de falha.
+- Estado do último perfil e logs.
+- Editor de configuração com captura da rede atual.
+- Botão para preparar o Firefox (`policies.json`).
+- Instalador e desinstalador PowerShell.
+- Script de build com `csc.exe` e geração de ZIP.
+- Diagnóstico por linha de comando (`--diagnose`) e modo console (`--console`).
+- Documentação: plano, arquitetura, manual do administrador, manual do usuário e testes.
+
+### Limitações conhecidas
+
+- Sem assinatura digital da configuração.
+- Sem senha de proxy armazenada.
+- Um adaptador por perfil.
+- Sem roaming entre sub-redes corporativas.
+- Sem atualização automática.
+- Firefox depende de política ou configuração manual.
