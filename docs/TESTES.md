@@ -2,6 +2,8 @@
 
 Data da validação inicial: 04/12/2026.
 
+Versão 1.0.1: build, ícone e correção de DHCP em múltiplos adaptadores implementados. A validação da troca DHCP na máquina `192.168.9.47` deve ser feita em campo, com a versão 1.0.1 instalada. A versão 1.0.0 não contém a correção.
+
 ## 1. Ambiente usado
 
 - Windows 11 Pro (máquina de desenvolvimento `DTIS`).

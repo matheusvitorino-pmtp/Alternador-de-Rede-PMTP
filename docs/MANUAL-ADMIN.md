@@ -134,10 +134,10 @@ Depois, feche e abra o Firefox. Se o Firefox estiver instalado em outro caminho,
 
 ## 4.1 Atualizações
 
-O botão **Atualizações** na tela principal consulta:
+O botão **Atualizações** na tela principal consulta o `version.json` do repositório pela API do GitHub, com fallback para o arquivo bruto:
 
 ```text
-https://raw.githubusercontent.com/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/main/version.json
+https://api.github.com/repos/matheusvitorino-pmtp/Alternador-de-Rede-PMTP/contents/version.json?ref=main
 ```
 
 Se a versão do manifesto for maior que a instalada, o aplicativo baixa o MSI, confere o SHA-256 e abre o instalador. O Windows pedirá elevação uma vez. A configuração é preservada.
