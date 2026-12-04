@@ -24,6 +24,10 @@ A TI configura os perfis. O usuário abre o atalho, escolhe o cartão e clica em
 - A configuração fica em `C:\ProgramData\AlternadorRedePMTP\config.json`.
 - O serviço só aceita perfis existentes na configuração; não aceita IP/proxy arbitrário pelo pipe.
 
+## Download
+
+O pacote pronto está em [`dist/AlternadorRedePMTP-1.0.0.zip`](dist/AlternadorRedePMTP-1.0.0.zip). O hash SHA-256 está em [`dist/SHA256.txt`](dist/SHA256.txt).
+
 ## Requisitos
 
 - Windows 7 SP1, 8.1, 10 ou 11 (x86/x64).
